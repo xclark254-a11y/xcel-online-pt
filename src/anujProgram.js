@@ -5,6 +5,10 @@
 // adding weight each block, not changing the rep target. Three 4-week
 // blocks — assign Block 1 now via "Start now", then use "Add to schedule"
 // for Blocks 2 and 3 so they queue up automatically as each one ends.
+//
+// December add-on: the four "Anuj — December Week 1-4" templates at the bottom
+// are a separate 4-week block (4 days/week, supersets, all reps 12-15, all new
+// exercises). Assign Week 1 now, then "Add to schedule" Weeks 2-4 (1 week each).
 
 export const ANUJ_TEMPLATES = [
   {
@@ -197,6 +201,230 @@ export const ANUJ_TEMPLATES = [
           { exerciseName: "Cable Kickback", sets: 3, reps: "15 per leg (C1)" },
           { exerciseName: "Glute Bridge", sets: 3, reps: "15 (C2)" },
           { exerciseName: "Mountain Climber", sets: 3, reps: "40 sec (Finisher)" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "tpl-anuj-dec-wk1",
+    name: "Anuj — December Week 1",
+    level: "Intermediate",
+    description: "December fresh-start block, week 1 of 4. 4 days/week, 45-50 min, all new exercises vs. his 12-week program. Supersets: do each lettered pair back to back (A1 then A2), rest 45-60 sec, 3 rounds. All reps 12-15. Finisher at the end of each day.",
+    days: [
+      {
+        name: "Day 1 — Lower (Quads)",
+        exercises: [
+          { exerciseName: "Front Squat", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Banded Lateral Walk", sets: 3, reps: "12-15 per side (A2)" },
+          { exerciseName: "Dumbbell Step-Up", sets: 3, reps: "12-15 per leg (B1)" },
+          { exerciseName: "Smith Machine Calf Raise", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Kettlebell Reverse Lunge", sets: 3, reps: "12-15 per leg (C1)" },
+          { exerciseName: "Ab Wheel Rollout", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Assault Bike", sets: 1, reps: "6 min, 30 sec hard / 30 sec easy (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 2 — Upper",
+        exercises: [
+          { exerciseName: "Machine Chest Press", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "T-Bar Row", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Machine Shoulder Press", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Straight-Arm Pulldown", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Overhead Tricep Extension", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Cable Curl", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Rowing Machine", sets: 1, reps: "5 min steady (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 3 — Full Body",
+        exercises: [
+          { exerciseName: "Kettlebell Deadlift", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Incline Push-Up", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Single-Arm Dumbbell Row", sets: 3, reps: "12-15 per arm (B1)" },
+          { exerciseName: "Goblet Squat", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Cable Woodchop", sets: 3, reps: "12-15 per side (C1)" },
+          { exerciseName: "Lateral Raise", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Battle Ropes", sets: 1, reps: "5 rounds, 20 sec on / 40 sec off (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 4 — Hamstrings / Glutes / Core",
+        exercises: [
+          { exerciseName: "Rack Pull", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Smith Machine Hip Thrust", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Single-Leg RDL", sets: 3, reps: "12-15 per leg (B1)" },
+          { exerciseName: "Machine Hip Abduction", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Cable Pull-Through", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Kettlebell Windmill", sets: 3, reps: "12-15 per side (C2)" },
+          { exerciseName: "Treadmill Intervals", sets: 1, reps: "6 min incline walk (Finisher)" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "tpl-anuj-dec-wk2",
+    name: "Anuj — December Week 2",
+    level: "Intermediate",
+    description: "December block, week 2 of 4. Same superset format (A1/A2, B1/B2, C1/C2, 3 rounds, rest 45-60 sec), all reps 12-15, all different from week 1. Add a little weight where last week felt easy.",
+    days: [
+      {
+        name: "Day 1 — Lower (Quads)",
+        exercises: [
+          { exerciseName: "Smith Machine Squat", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Curtsy Lunge", sets: 3, reps: "12-15 per leg (A2)" },
+          { exerciseName: "Single-Leg Box Step-Up", sets: 3, reps: "12-15 per leg (B1)" },
+          { exerciseName: "Banded Squat", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Smith Machine Lunge", sets: 3, reps: "12-15 per leg (C1)" },
+          { exerciseName: "Plate Russian Twist", sets: 3, reps: "12-15 per side (C2)" },
+          { exerciseName: "Sled Push", sets: 1, reps: "5 rounds, 20 sec on / 40 sec off (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 2 — Upper",
+        exercises: [
+          { exerciseName: "Smith Machine Bench Press", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Inverted Row", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Landmine Shoulder Press", sets: 3, reps: "12-15 per arm (B1)" },
+          { exerciseName: "Single-Arm Kettlebell Row", sets: 3, reps: "12-15 per arm (B2)" },
+          { exerciseName: "Close-Grip Bench Press", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Incline Dumbbell Curl", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Assault Bike", sets: 1, reps: "5 min steady (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 3 — Full Body",
+        exercises: [
+          { exerciseName: "Single-Arm Thruster", sets: 3, reps: "12-15 per arm (A1)" },
+          { exerciseName: "Push-Up", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Plate Squat to Press", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Smith Machine Inverted Row", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Cable Lateral Raise", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Rotational Slam", sets: 3, reps: "12-15 per side (C2)" },
+          { exerciseName: "Rowing Machine", sets: 1, reps: "6 min, 20 sec hard / 40 sec easy (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 4 — Hamstrings / Glutes / Core",
+        exercises: [
+          { exerciseName: "Smith Machine Romanian Deadlift", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Frog Pump", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Band Good Morning", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Band Hip Thrust", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Band Woodchop", sets: 3, reps: "12-15 per side (C1)" },
+          { exerciseName: "Slam Ball Sit-Up Toss", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Treadmill Intervals", sets: 1, reps: "6 min steady (Finisher)" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "tpl-anuj-dec-wk3",
+    name: "Anuj — December Week 3",
+    level: "Intermediate",
+    description: "December block, week 3 of 4. Same superset format, all reps 12-15, all different from weeks 1-2. A few finishers get longer.",
+    days: [
+      {
+        name: "Day 1 — Lower (Quads)",
+        exercises: [
+          { exerciseName: "Box Squat", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Slam Ball Lunge with Twist", sets: 3, reps: "12-15 per leg (A2)" },
+          { exerciseName: "Zercher Squat", sets: 3, reps: "12-15 (B1, light)" },
+          { exerciseName: "Standing Calf Raise", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Slam Ball Squat Throw", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Mountain Climber", sets: 3, reps: "12-15 per side (C2)" },
+          { exerciseName: "Rowing Machine", sets: 1, reps: "6 min steady (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 2 — Upper",
+        exercises: [
+          { exerciseName: "Decline Barbell Press", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Band-Assisted Pull-Up", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Smith Machine Shoulder Press", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Band Pull-Apart", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Bench Dip", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Barbell Curl", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Battle Ropes", sets: 1, reps: "8 rounds, 20 sec on / 30 sec off (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 3 — Full Body",
+        exercises: [
+          { exerciseName: "Single-Arm Dumbbell Clean", sets: 3, reps: "12-15 per arm (A1)" },
+          { exerciseName: "Landmine Press", sets: 3, reps: "12-15 per arm (A2)" },
+          { exerciseName: "Overhead Slam to Squat", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Single-Arm Floor Press", sets: 3, reps: "12-15 per arm (B2)" },
+          { exerciseName: "Plate Halo", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Kettlebell Figure-8", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Assault Bike", sets: 1, reps: "5 min intervals (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 4 — Hamstrings / Glutes / Core",
+        exercises: [
+          { exerciseName: "Band Deadlift", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Cable Kickback", sets: 3, reps: "12-15 per leg (A2)" },
+          { exerciseName: "Single-Arm Dumbbell Swing", sets: 3, reps: "12-15 per arm (B1)" },
+          { exerciseName: "Seated Leg Curl", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Hanging Knee Raise", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Kettlebell Halo", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Treadmill Intervals", sets: 1, reps: "6 min incline walk (Finisher)" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "tpl-anuj-dec-wk4",
+    name: "Anuj — December Week 4",
+    level: "Intermediate",
+    description: "December block, week 4 of 4. Same superset format, all reps 12-15. The pool of brand-new moves gets thin by now, so this week pairs favorites from weeks 1-3 in new combinations plus a few new ones.",
+    days: [
+      {
+        name: "Day 1 — Lower (Quads)",
+        exercises: [
+          { exerciseName: "Front Squat", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Curtsy Lunge", sets: 3, reps: "12-15 per leg (A2)" },
+          { exerciseName: "Box Squat", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Banded Lateral Walk", sets: 3, reps: "12-15 per side (B2)" },
+          { exerciseName: "Dumbbell Step-Up", sets: 3, reps: "12-15 per leg (C1)" },
+          { exerciseName: "Ab Wheel Rollout", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Sled Push", sets: 1, reps: "8 rounds, 20 sec on / 30 sec off (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 2 — Upper",
+        exercises: [
+          { exerciseName: "Dumbbell Fly", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Pull-Up", sets: 3, reps: "12-15 (A2, use assistance if needed)" },
+          { exerciseName: "Barbell Overhead Press", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Upright Row", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Dip", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Band Bicep Curl", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Treadmill Intervals", sets: 1, reps: "6 min incline walk (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 3 — Full Body",
+        exercises: [
+          { exerciseName: "Kettlebell Clean and Press", sets: 3, reps: "12-15 per arm (A1)" },
+          { exerciseName: "Band Chest Press", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Single-Arm Dumbbell Snatch", sets: 3, reps: "12-15 per arm (B1)" },
+          { exerciseName: "Band Row", sets: 3, reps: "12-15 (B2)" },
+          { exerciseName: "Slam Ball Slam", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Plate Front Raise", sets: 3, reps: "12-15 (C2)" },
+          { exerciseName: "Assault Bike", sets: 1, reps: "8 rounds, 20 sec hard / 40 sec easy (Finisher)" },
+        ],
+      },
+      {
+        name: "Day 4 — Hamstrings / Glutes / Core",
+        exercises: [
+          { exerciseName: "Sumo Deadlift", sets: 3, reps: "12-15 (A1)" },
+          { exerciseName: "Frog Pump", sets: 3, reps: "12-15 (A2)" },
+          { exerciseName: "Cable Pull-Through", sets: 3, reps: "12-15 (B1)" },
+          { exerciseName: "Cable Kickback", sets: 3, reps: "12-15 per leg (B2)" },
+          { exerciseName: "Hanging Knee Raise", sets: 3, reps: "12-15 (C1)" },
+          { exerciseName: "Kettlebell Windmill", sets: 3, reps: "12-15 per side (C2)" },
+          { exerciseName: "Rowing Machine", sets: 1, reps: "6 min steady (Finisher)" },
         ],
       },
     ],
