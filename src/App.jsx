@@ -4,7 +4,7 @@ import { BookOpen, Dumbbell, Search, User, Settings, MessageCircle, TrendingUp, 
 import { USDA_API_KEY } from "./nutritionConfig";
 import { sGet, sSet } from "./firebase";
 import { DEFAULT_BLOG_POSTS, BLOG_CATEGORIES } from "./blogPosts";
-import { BOOTCAMP_EXERCISES, BOOTCAMP_TEMPLATES, BOOTCAMP_MACHINE_TEMPLATES } from "./bootcampTemplates";
+import { BOOTCAMP_EXERCISES, BOOTCAMP_TEMPLATES, BOOTCAMP_MACHINE_TEMPLATES, BOOTCAMP_GYM_TEMPLATES } from "./bootcampTemplates";
 import { MACHINE_EXERCISES } from "./machineExercises";
 import { DAVID_TEMPLATES } from "./davidProgram";
 import { DIANA_TEMPLATES } from "./dianaProgram";
@@ -1265,6 +1265,7 @@ const TEMPLATE_PROGRAMS = [
 
 TEMPLATE_PROGRAMS.push(...BOOTCAMP_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...BOOTCAMP_MACHINE_TEMPLATES);
+TEMPLATE_PROGRAMS.push(...BOOTCAMP_GYM_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...DAVID_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...DIANA_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...TRAVEL_TEMPLATES);
