@@ -1,23 +1,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { BookOpen, Dumbbell, Search, User, Settings, MessageCircle, TrendingUp, CalendarDays, Plus, X, Check, ChevronLeft, Trash2, Edit3, Send, LogOut, Lock, Layers, Apple, FileText, Flame, Star, ScanLine, Activity, Users, Megaphone, Bell, BellOff, Clock, Image as ImageIcon, CreditCard, RefreshCw, Video, Paperclip } from "lucide-react";
+import { Dumbbell, Search, User, Settings, MessageCircle, TrendingUp, CalendarDays, Plus, X, Check, ChevronLeft, Trash2, Edit3, Send, LogOut, Lock, Layers, Apple, FileText, Flame, Star, ScanLine, Activity, Users, Megaphone, Bell, BellOff, Clock, Image as ImageIcon, CreditCard, RefreshCw, Video, Paperclip, Home, LayoutGrid, MoreHorizontal, ChevronRight, Coffee } from "lucide-react";
 import { USDA_API_KEY } from "./nutritionConfig";
 import { sGet, sSet } from "./firebase";
-import { DEFAULT_BLOG_POSTS, BLOG_CATEGORIES } from "./blogPosts";
-import { BOOTCAMP_EXERCISES, BOOTCAMP_TEMPLATES } from "./bootcampTemplates";
-import { DAVID_TEMPLATES } from "./davidProgram";
-import { DIANA_TEMPLATES } from "./dianaProgram";
-import { TRAVEL_TEMPLATES } from "./travelProgram";
-import { BOBBI_TEMPLATES } from "./bobbiProgram";
-import { ANUJ_TEMPLATES } from "./anujProgram";
-import { ERIN_TEMPLATES } from "./erinProgram";
-import { KRITI_TEMPLATES } from "./kritiProgram";
-import { ROHAN_TEMPLATES } from "./rohanProgram";
-import { SHAY_TEMPLATES } from "./shayProgram";
-import { ROCK_TEMPLATES } from "./rockProgram";
-import { LORI_TEMPLATES } from "./loriProgram";
-import { JODY_TEMPLATES } from "./jodyProgram";
-import RepairExerciseLinks from "./repairExerciseLinks";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 function toYouTubeEmbed(url) {
@@ -379,57 +364,14 @@ function promoteScheduledPrograms(data) {
 }
 const fmtDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
-// Speeds up logging: when a set's reps or weight is typed, the sets after it
-// copy the value as long as they're still blank or still match what this set
-// had before the edit (i.e. they were auto-filled, not typed in separately).
-// A set the client changed on its own keeps its own number.
-function autofillSets(sets, setIdx, field, value) {
-  const oldValue = sets[setIdx]?.[field] ?? "";
-  return sets.map((s, i) => {
-    if (i === setIdx) return { ...s, [field]: value };
-    if (i > setIdx && ((s[field] ?? "") === "" || s[field] === oldValue)) return { ...s, [field]: value };
-    return s;
-  });
-}
-
 function resolveLogExerciseName(log, entry, program, exercises) {
-  // entry.exerciseId points straight at the library exercise and stays valid
-  // even after the client's program is edited, reassigned, or replaced —
-  // check it first so old logs don't go stale just because today's program
-  // looks different than it did when the workout was saved.
-  if (entry.exerciseId) {
-    const ex = exercises.find((e) => e.id === entry.exerciseId);
-    if (ex) return ex.name;
-  }
   if (log.freeform) {
-    return "Exercise";
+    return exercises.find((e) => e.id === entry.exerciseId)?.name || "Exercise";
   }
-  // Fallback for older entries saved before exerciseId was recorded directly
-  // on the entry — resolve through the day/dayExId as it existed back then.
   const day = (program?.days || []).find((d) => d.id === log.dayId);
   const dayEx = day?.exercises.find((de) => de.id === entry.dayExId);
   const ex = exercises.find((e) => e.id === dayEx?.exerciseId);
   return ex?.name || "Exercise";
-}
-
-// Finds the most recent previously-logged sets for an exercise (by its library
-// exerciseId, not the per-assignment dayExId) so clients/trainers can see what
-// was done last time for progressive overload — works even across a reassigned
-// program or template, since exerciseId stays stable while dayExId doesn't.
-function findLastSets(logs, exerciseId, excludeDate, excludeDayId) {
-  if (!exerciseId) return null;
-  const sorted = [...(logs || [])]
-    .filter((l) => !(l.date === excludeDate && l.dayId === excludeDayId))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  for (const l of sorted) {
-    const entry = (l.entries || []).find((e) => e.exerciseId === exerciseId);
-    if (entry) return { date: l.date, sets: entry.sets };
-  }
-  return null;
-}
-
-function formatSets(sets) {
-  return (sets || []).map((s) => `${s.weight || "–"}×${s.reps || "–"}`).join(", ");
 }
 
 function mondayOf(dateISO) {
@@ -642,17 +584,6 @@ const SEED_EXERCISES = [
   { id: uid(), name: "Sled Lateral Drag", muscle: "Legs", equipment: "Sled", instructions: "Attach the sled to your side and walk laterally, dragging it across the floor with controlled steps." },
   { id: uid(), name: "Sled Sprint Push", muscle: "Full Body", equipment: "Sled", instructions: "Hands on the sled handles, drive through the legs pushing the sled forward as fast as possible for a short distance." },
 ];
-
-SEED_EXERCISES.push(...BOOTCAMP_EXERCISES.map((e) => ({ id: uid(), ...e })));
-// Exercise IDs must stay the same every time the app loads, because clients'
-// saved programs and workout logs point at an exercise by this id, not by
-// name. uid() above is random, so instead we overwrite it here with a
-// stable id derived from the exercise's own name. That way, even if the
-// exercise library ever has to be reseeded, every existing program/log
-// still finds the exercise it's pointing at.
-SEED_EXERCISES.forEach((e) => {
-  e.id = "ex-" + e.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-});
 
 const MUSCLES = ["All", ...Array.from(new Set(SEED_EXERCISES.map(e => e.muscle)))];
 const EQUIPMENT = ["All", ...Array.from(new Set(SEED_EXERCISES.map(e => e.equipment)))];
@@ -1261,20 +1192,6 @@ const TEMPLATE_PROGRAMS = [
   },
 ];
 
-TEMPLATE_PROGRAMS.push(...BOOTCAMP_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...DAVID_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...DIANA_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...TRAVEL_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...BOBBI_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...ANUJ_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...ERIN_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...KRITI_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...ROHAN_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...SHAY_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...ROCK_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...LORI_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...JODY_TEMPLATES);
-
 const MOBILITY_ROUTINES = [
   {
     id: "mob-hip-flexors",
@@ -1363,29 +1280,31 @@ const MOBILITY_ROUTINES = [
 ];
 
 const FONT_STACK = `
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap');
 `;
 
 const COLORS = {
-  bg: "#0E1013",
-  surface: "#181B20",
-  surfaceAlt: "#20242B",
-  border: "#2A2F38",
-  text: "#F2F3F5",
-  textMuted: "#FFFFFF",
-  accent: "#FF4E24",
-  accentDim: "#3A2018",
-  lime: "#C6FF3D",
-  danger: "#FF6B6B",
+  bg: "#F4F6FA",
+  surface: "#FFFFFF",
+  surfaceAlt: "#EFF2F7",
+  border: "#E3E7EE",
+  text: "#141A26",
+  textMuted: "#6B7385",
+  accent: "#D62F3F",
+  accentDim: "#FCEBED",
+  warnBg: "#FFF3E0",
+  lime: "#12A150",
+  danger: "#A61B28",
 };
+const CARD_SHADOW = "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)";
 
 function Btn({ children, onClick, variant = "primary", style = {}, disabled, type = "button" }) {
   const base = {
-    fontFamily: "'Space Grotesk', sans-serif",
+    fontFamily: "'Archivo', sans-serif",
     fontWeight: 600,
     fontSize: 14,
     padding: "11px 18px",
-    borderRadius: 10,
+    borderRadius: 12,
     border: "none",
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.5 : 1,
@@ -1396,8 +1315,8 @@ function Btn({ children, onClick, variant = "primary", style = {}, disabled, typ
     transition: "transform 0.08s ease",
   };
   const variants = {
-    primary: { background: COLORS.accent, color: "#fff" },
-    ghost: { background: "transparent", color: COLORS.text, border: `1px solid ${COLORS.border}` },
+    primary: { background: COLORS.accent, color: "#fff", boxShadow: "0 4px 12px rgba(214,47,63,0.28)" },
+    ghost: { background: COLORS.surface, color: COLORS.text, border: `1px solid ${COLORS.border}` },
     subtle: { background: COLORS.surfaceAlt, color: COLORS.text },
     danger: { background: "transparent", color: COLORS.danger, border: `1px solid ${COLORS.danger}55` },
   };
@@ -1425,10 +1344,10 @@ function Field({ label, children }) {
 }
 
 const inputStyle = {
-  background: COLORS.surfaceAlt,
+  background: COLORS.surface,
   border: `1px solid ${COLORS.border}`,
-  borderRadius: 8,
-  padding: "10px 12px",
+  borderRadius: 10,
+  padding: "11px 12px",
   color: COLORS.text,
   fontSize: 14,
   fontFamily: "'Inter', sans-serif",
@@ -1439,7 +1358,7 @@ const inputStyle = {
 
 function Card({ children, style = {}, onClick }) {
   return (
-    <div onClick={onClick} style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 14, padding: 18, ...style }}>
+    <div onClick={onClick} style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: 18, boxShadow: CARD_SHADOW, ...style }}>
       {children}
     </div>
   );
@@ -1527,19 +1446,9 @@ export default function App() {
   useEffect(() => {
     (async () => {
       let ex = await sGet("app:exercises", null);
-      const cl = await sGet("app:clients", []);
-      if (!ex || ex.length === 0) {
+      if (!ex) {
         ex = SEED_EXERCISES;
-        // Only persist a fresh seed if this really looks like a first-ever
-        // load (no clients yet). If clients already exist but the exercise
-        // library came back empty, that's almost certainly a dropped/failed
-        // read, not an empty app — so use the seed for this session without
-        // overwriting whatever is actually saved in Firestore, rather than
-        // risking a bad write wiping out exercises the trainer added or
-        // edited by hand.
-        if (cl.length === 0) {
-          await sSet("app:exercises", ex);
-        }
+        await sSet("app:exercises", ex);
       } else {
         const existingNames = new Set(ex.map((e) => e.name));
         const missing = SEED_EXERCISES.filter((se) => !existingNames.has(se.name));
@@ -1548,6 +1457,7 @@ export default function App() {
           await sSet("app:exercises", ex);
         }
       }
+      const cl = await sGet("app:clients", []);
       const pin = await sGet("app:trainerPin", null);
       setExercises(ex);
       setClients(cl);
@@ -1610,7 +1520,7 @@ export default function App() {
     return (
       <div style={{ ...pageBase, alignItems: "center", justifyContent: "center", display: "flex" }}>
         <style>{FONT_STACK}</style>
-        <div style={{ color: COLORS.textMuted, fontFamily: "'Space Grotesk', sans-serif" }}>Loading…</div>
+        <div style={{ color: COLORS.textMuted, fontFamily: "'Archivo', sans-serif" }}>Loading…</div>
       </div>
     );
   }
@@ -1688,6 +1598,7 @@ const pageBase = {
   background: COLORS.bg,
   color: COLORS.text,
   fontFamily: "'Inter', sans-serif",
+  WebkitFontSmoothing: "antialiased",
 };
 
 // ============================================================
@@ -1718,10 +1629,10 @@ function LoginScreen({ clients, onClientLogin, onTrainerClick }) {
       <style>{FONT_STACK}</style>
       <div style={{ width: "100%", maxWidth: 380 }}>
         <div style={{ textAlign: "center", marginBottom: 36 }}>
-          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 132, height: 132, borderRadius: 26, overflow: "hidden", marginBottom: 16 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 132, height: 132, borderRadius: 28, overflow: "hidden", marginBottom: 16, boxShadow: "0 10px 30px rgba(16,24,40,0.18)" }}>
             <img src="/logo-mark.png" alt="Xcel Online PT" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
           </div>
-          <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 26, fontWeight: 700, margin: 0, letterSpacing: -0.5 }}>
+          <h1 style={{ fontFamily: "'Archivo', sans-serif", fontSize: 26, fontWeight: 700, margin: 0, letterSpacing: -0.5 }}>
             Xcel Online PT
           </h1>
           <p style={{ color: COLORS.textMuted, fontSize: 13, marginTop: 6 }}>Sign in to see your workouts</p>
@@ -1797,7 +1708,7 @@ function InviteSignup({ invite, onComplete }) {
           <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 72, height: 72, borderRadius: 16, overflow: "hidden", marginBottom: 14 }}>
             <img src="/logo-mark.png" alt="Xcel Online PT" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
           </div>
-          <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 700, margin: 0, letterSpacing: -0.5 }}>
+          <h1 style={{ fontFamily: "'Archivo', sans-serif", fontSize: 22, fontWeight: 700, margin: 0, letterSpacing: -0.5 }}>
             Welcome to Xcel Online PT
           </h1>
           <p style={{ color: COLORS.textMuted, fontSize: 13, marginTop: 6 }}>Your trainer invited you — set up your account below.</p>
@@ -1839,10 +1750,10 @@ function OnboardingPrompts({ pushEnabled, onEnablePush, storageKey }) {
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 70 }}>
-      <div style={{ background: COLORS.bg, borderRadius: "16px 16px 0 0", padding: 20, width: "100%", maxWidth: 420, border: `1px solid ${COLORS.border}`, borderBottom: "none" }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 70 }}>
+      <div style={{ background: COLORS.surface, boxShadow: "0 -8px 30px rgba(16,24,40,0.18)", borderRadius: "20px 20px 0 0", padding: 20, width: "100%", maxWidth: 420, border: `1px solid ${COLORS.border}`, borderBottom: "none" }}>
         <style>{FONT_STACK}</style>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Get the most out of the app</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Get the most out of the app</div>
         <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 18 }}>Two quick things — takes 10 seconds.</div>
 
         {!installed && (
@@ -1850,7 +1761,7 @@ function OnboardingPrompts({ pushEnabled, onEnablePush, storageKey }) {
             <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
               <div style={{ fontSize: 22 }}>📲</div>
               <div>
-                <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 13, marginBottom: 4 }}>Add to your Home Screen</div>
+                <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 13, marginBottom: 4 }}>Add to your Home Screen</div>
                 <div style={{ fontSize: 12, color: COLORS.textMuted, lineHeight: 1.5 }}>
                   {ios ? (
                     <>Tap the <b style={{ color: COLORS.text }}>Share</b> button in your browser, then <b style={{ color: COLORS.text }}>"Add to Home Screen."</b></>
@@ -1868,7 +1779,7 @@ function OnboardingPrompts({ pushEnabled, onEnablePush, storageKey }) {
             <div style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 12 }}>
               <div style={{ fontSize: 22 }}>🔔</div>
               <div>
-                <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 13, marginBottom: 4 }}>Turn on notifications</div>
+                <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 13, marginBottom: 4 }}>Turn on notifications</div>
                 <div style={{ fontSize: 12, color: COLORS.textMuted, lineHeight: 1.5 }}>So you never miss a message or update.</div>
               </div>
             </div>
@@ -1897,7 +1808,7 @@ function TrainerGate({ hasPin, onSetPin, onUnlock, onBack }) {
         <Card>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
             <Lock size={18} color={COLORS.accent} />
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 17 }}>
+            <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 17 }}>
               {hasPin ? "Trainer login" : "Set up your trainer PIN"}
             </div>
           </div>
@@ -1933,7 +1844,8 @@ function TrainerGate({ hasPin, onSetPin, onUnlock, onBack }) {
 
 // ============================================================
 function TrainerConsole({ clients, exercises, onRefreshClients, onRefreshExercises, onExit }) {
-  const [tab, setTab] = useState("clients");
+  const [tab, setTab] = useState("overview");
+  const [moreView, setMoreView] = useState(null);
   const [trainerSubscribed, setTrainerSubscribed] = useState(false);
   const [notifBusy, setNotifBusy] = useState(false);
 
@@ -1972,24 +1884,28 @@ function TrainerConsole({ clients, exercises, onRefreshClients, onRefreshExercis
   };
 
   const tabs = [
-    { id: "clients", label: "Clients", icon: User },
-    { id: "bootcamp", label: "Boot Camp", icon: Flame },
-    { id: "library", label: "Library", icon: Dumbbell },
-    { id: "templates", label: "Templates", icon: Layers },
-    { id: "mobility", label: "Mobility", icon: Activity },
-    { id: "programs", label: "Programs", icon: CalendarDays },
-    { id: "nutrition", label: "Nutrition", icon: Apple },
+    { id: "overview", label: "Overview", icon: LayoutGrid },
+    { id: "clients", label: "Clients", icon: Users },
     { id: "messages", label: "Messages", icon: MessageCircle },
-    { id: "community", label: "Community", icon: Users },
-    { id: "blog", label: "Blog", icon: BookOpen },
+    { id: "more", label: "More", icon: MoreHorizontal },
   ];
+  const moreItems = [
+    { id: "library", label: "Exercise Library", icon: Dumbbell },
+    { id: "templates", label: "Program Templates", icon: Layers },
+    { id: "programs", label: "Build Programs", icon: CalendarDays },
+    { id: "mobility", label: "Mobility Routines", icon: Activity },
+    { id: "nutrition", label: "Nutrition Targets", icon: Apple },
+    { id: "community", label: "Community Board", icon: Megaphone },
+  ];
+  const selectTab = (id) => { setTab(id); setMoreView(null); };
+  const titles = { overview: "Overview", clients: "Clients", messages: "Messages", more: moreView ? (moreItems.find((m) => m.id === moreView)?.label || "More") : "More" };
 
   return (
     <div style={{ ...pageBase, display: "flex", flexDirection: "column" }}>
       <style>{FONT_STACK}</style>
       <OnboardingPrompts pushEnabled={trainerSubscribed} onEnablePush={enableTrainerNotifications} storageKey="xcel_onboarding_dismissed_trainer" />
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", paddingTop: "calc(16px + env(safe-area-inset-top))", borderBottom: `1px solid ${COLORS.border}` }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>Trainer Console</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", paddingTop: "calc(16px + env(safe-area-inset-top))", borderBottom: `1px solid ${COLORS.border}`, background: COLORS.surface }}>
+        <div><div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 19 }}>{titles[tab]}</div><div style={{ fontSize: 11, color: COLORS.textMuted }}>Trainer Console</div></div>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <button onClick={enableTrainerNotifications} disabled={notifBusy} title={trainerSubscribed ? "Notifications on" : "Enable notifications"} style={{ background: "none", border: "none", color: trainerSubscribed ? COLORS.lime : COLORS.textMuted, cursor: "pointer" }}>
             {trainerSubscribed ? <Bell size={17} /> : <BellOff size={17} />}
@@ -2000,44 +1916,346 @@ function TrainerConsole({ clients, exercises, onRefreshClients, onRefreshExercis
         </div>
       </div>
 
-      <div style={{ display: "flex", borderBottom: `1px solid ${COLORS.border}`, padding: "0 12px", overflowX: "auto" }}>
-        {tabs.map((t) => (
+      <div style={{ padding: 20, flex: 1, overflowY: "auto" }}>
+        {tab === "overview" && <OverviewTab clients={clients} onGoTo={selectTab} />}
+        {tab === "clients" && <ClientsTab clients={clients} exercises={exercises} onRefresh={onRefreshClients} />}
+        {tab === "messages" && <MessagesTab clients={clients} />}
+        {tab === "more" && !moreView && <MoreMenu items={moreItems} onSelect={setMoreView} />}
+        {tab === "more" && moreView && <SubViewHeader title={titles.more} onBack={() => setMoreView(null)} />}
+        {tab === "more" && moreView === "library" && <LibraryTab exercises={exercises} onRefresh={onRefreshExercises} />}
+        {tab === "more" && moreView === "templates" && <TemplatesTab clients={clients} exercises={exercises} />}
+        {tab === "more" && moreView === "mobility" && <MobilityTab clients={clients} />}
+        {tab === "more" && moreView === "programs" && <ProgramsTab clients={clients} exercises={exercises} />}
+        {tab === "more" && moreView === "nutrition" && <NutritionTargetsTab clients={clients} />}
+        {tab === "more" && moreView === "community" && <CommunityBoard isTrainer clients={clients} />}
+      </div>
+
+      <BottomNav tabs={tabs} active={tab} onSelect={selectTab} />
+    </div>
+  );
+}
+
+// ============================================================
+// Redesign: shared navigation, trainer Overview feed, client Home + Calendar
+const localISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parseAny = (s) => new Date(s && s.length === 10 ? s + "T00:00:00" : s);
+const fmtLong = (s) => parseAny(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const ordinal = (n) => { const v = n % 100; if (v >= 11 && v <= 13) return n + "th"; return n + (["th", "st", "nd", "rd"][n % 10] || "th"); };
+const longDayLabel = (d) => `${d.toLocaleDateString(undefined, { month: "long" })} ${ordinal(d.getDate())}`;
+const initialsOf = (name) => (name || "?").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+const HEAD_FONT = "'Archivo', sans-serif";
+
+function BottomNav({ tabs, active, onSelect }) {
+  return (
+    <div style={{ position: "sticky", bottom: 0, display: "flex", background: COLORS.surface, borderTop: `1px solid ${COLORS.border}`, boxShadow: "0 -4px 16px rgba(16,24,40,0.05)", paddingBottom: "env(safe-area-inset-bottom)", zIndex: 20 }}>
+      {tabs.map((t) => {
+        const on = active === t.id;
+        return (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
-            style={{
-              background: "none",
-              border: "none",
-              padding: "12px 14px",
-              color: tab === t.id ? COLORS.accent : COLORS.textMuted,
-              borderBottom: tab === t.id ? `2px solid ${COLORS.accent}` : "2px solid transparent",
-              fontFamily: "'Space Grotesk', sans-serif",
-              fontWeight: 600,
-              fontSize: 13,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              whiteSpace: "nowrap",
-            }}
+            onClick={() => onSelect(t.id)}
+            style={{ flex: 1, position: "relative", background: "none", border: "none", padding: "12px 2px 10px", color: on ? COLORS.accent : COLORS.textMuted, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: 10, fontFamily: HEAD_FONT, fontWeight: 700, cursor: "pointer" }}
           >
-            <t.icon size={14} /> {t.label}
+            {on && <span style={{ position: "absolute", top: -1, left: "20%", right: "20%", height: 3, borderRadius: "0 0 3px 3px", background: COLORS.accent }} />}
+            <t.icon size={22} />
+            {t.label}
+            {t.badge ? <span style={{ position: "absolute", top: 6, left: "55%", background: COLORS.danger, color: "#fff", borderRadius: 999, fontSize: 9, minWidth: 15, height: 15, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 3px" }}>{t.badge}</span> : null}
           </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function MoreMenu({ items, onSelect }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {items.map((it) => (
+        <Card key={it.id} onClick={() => onSelect(it.id)} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", cursor: "pointer" }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: COLORS.accentDim, color: COLORS.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <it.icon size={20} />
+          </div>
+          <div style={{ flex: 1, fontWeight: 600, fontFamily: HEAD_FONT, fontSize: 15 }}>{it.label}</div>
+          <ChevronRight size={18} color={COLORS.textMuted} />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function SubViewHeader({ title, onBack }) {
+  return (
+    <button onClick={onBack} style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, marginBottom: 14, padding: 0 }}>
+      <ChevronLeft size={16} /> More <span style={{ color: COLORS.textMuted, fontWeight: 500 }}>/ {title}</span>
+    </button>
+  );
+}
+
+const FEED_STYLE = {
+  workout: { color: "#12A150", icon: Check },
+  weigh: { color: "#F5A524", icon: TrendingUp },
+  message: { color: "#475569", icon: MessageCircle },
+  photo: { color: "#8B5CF6", icon: ImageIcon },
+  community: { color: "#0EA5A4", icon: Users },
+};
+
+function OverviewTab({ clients, onGoTo }) {
+  const [items, setItems] = useState(null);
+  const [attention, setAttention] = useState([]);
+  const [unread, setUnread] = useState(0);
+  const [requests, setRequests] = useState(0);
+  const [filter, setFilter] = useState("all");
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const out = [];
+      const stale = [];
+      let unreadCount = 0;
+      const now = Date.now();
+      await Promise.all(clients.map(async (c) => {
+        const d = await sGet(`client:${c.id}`, {});
+        const logs = d.logs || [];
+        logs.forEach((l, i) => out.push({ key: `w-${c.id}-${i}`, type: "workout", name: c.name, verb: "completed", hl: l.dayName || "a workout", date: l.date }));
+        (d.bodyStats || []).forEach((b) => out.push({ key: `b-${c.id}-${b.id || b.date}`, type: "weigh", name: c.name, verb: "weighed in at", hl: `${b.weight} lbs${b.bodyFat != null ? ` with ${b.bodyFat}% BF` : ""}`, date: b.date }));
+        (d.progressPhotos || []).forEach((p) => out.push({ key: `p-${c.id}-${p.id}`, type: "photo", name: c.name, verb: "added a", hl: "progress photo", date: p.date }));
+        const msgs = (d.messages || []).filter((m) => m.from === "client");
+        msgs.slice(-3).forEach((m) => out.push({ key: `m-${c.id}-${m.id}`, type: "message", name: c.name, verb: "sent you a message:", hl: (m.text || (m.mediaType === "video" ? "📹 Video" : "📷 Photo")).slice(0, 70), date: m.date }));
+        const all = d.messages || [];
+        const last = all[all.length - 1];
+        if (last && last.from === "client" && (!d.trainerLastRead || last.date > d.trainerLastRead)) unreadCount++;
+        if (c.status !== "paused") {
+          const lastLog = logs.map((l) => l.date).sort().pop();
+          const days = lastLog ? Math.floor((now - parseAny(lastLog).getTime()) / 86400000) : null;
+          if (days === null || days >= 7) stale.push({ id: c.id, name: c.name, days });
+        }
+      }));
+      const posts = await sGet("app:communityPosts", []);
+      posts.filter((p) => p.authorType !== "trainer").forEach((p) => out.push({ key: `c-${p.id}`, type: "community", name: p.authorName, verb: "posted on the community board", hl: "", date: p.date }));
+      const inq = await sGet("app:inquiries", []);
+      out.sort((a, b) => parseAny(b.date) - parseAny(a.date));
+      if (!alive) return;
+      setItems(out.slice(0, 60));
+      setAttention(stale.sort((a, b) => (b.days ?? 999) - (a.days ?? 999)).slice(0, 5));
+      setUnread(unreadCount);
+      setRequests(inq.length);
+    })();
+    return () => { alive = false; };
+  }, [clients]);
+
+  const activeCount = clients.filter((c) => c.status !== "paused").length;
+  const filters = [["all", "All"], ["workout", "Workouts"], ["weigh", "Weigh-ins"], ["message", "Messages"], ["photo", "Photos"]];
+  const shown = (items || []).filter((i) => filter === "all" || i.type === filter || (filter === "message" && i.type === "community"));
+
+  const Stat = ({ label, value, onClick, hot }) => (
+    <Card onClick={onClick} style={{ flex: 1, padding: "14px 12px", textAlign: "center", cursor: onClick ? "pointer" : "default" }}>
+      <div style={{ fontFamily: HEAD_FONT, fontWeight: 800, fontSize: 26, color: hot ? COLORS.accent : COLORS.text }}>{value}</div>
+      <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{label}</div>
+    </Card>
+  );
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 10, marginBottom: 18 }}>
+        <Stat label="Active clients" value={activeCount} onClick={() => onGoTo("clients")} />
+        <Stat label="Unread" value={unread} hot={unread > 0} onClick={() => onGoTo("messages")} />
+        <Stat label="Sign-up requests" value={requests} hot={requests > 0} onClick={() => onGoTo("clients")} />
+      </div>
+
+      {attention.length > 0 && (
+        <div style={{ marginBottom: 22 }}>
+          <div style={{ fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 18, marginBottom: 10 }}>Check in with</div>
+          <Card style={{ padding: 0 }}>
+            {attention.map((a, i) => (
+              <div key={a.id} onClick={() => onGoTo("messages")} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderTop: i ? `1px solid ${COLORS.border}` : "none", cursor: "pointer" }}>
+                <div style={{ width: 36, height: 36, borderRadius: 999, background: COLORS.surfaceAlt, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: COLORS.textMuted }}>{initialsOf(a.name)}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600 }}>{a.name}</div>
+                  <div style={{ fontSize: 12, color: COLORS.textMuted }}>{a.days === null ? "No workouts logged yet" : `Last workout ${a.days} days ago`}</div>
+                </div>
+                <ChevronRight size={16} color={COLORS.textMuted} />
+              </div>
+            ))}
+          </Card>
+        </div>
+      )}
+
+      <div style={{ fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 18, marginBottom: 10 }}>Recent activity</div>
+      <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 6, paddingBottom: 4 }}>
+        {filters.map(([id, label]) => (
+          <button key={id} onClick={() => setFilter(id)} style={{ flexShrink: 0, padding: "7px 14px", borderRadius: 999, border: `1px solid ${filter === id ? COLORS.accent : COLORS.border}`, background: filter === id ? COLORS.accentDim : COLORS.surface, color: filter === id ? COLORS.accent : COLORS.textMuted, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>{label}</button>
         ))}
       </div>
 
-      <div style={{ padding: 20, flex: 1, overflowY: "auto" }}>
-        {tab === "clients" && <ClientsTab clients={clients} exercises={exercises} onRefresh={onRefreshClients} />}
-        {tab === "bootcamp" && <BootCampAdminTab clients={clients} exercises={exercises} />}
-        {tab === "library" && <LibraryTab exercises={exercises} onRefresh={onRefreshExercises} clients={clients} />}
-        {tab === "templates" && <TemplatesTab clients={clients} exercises={exercises} />}
-        {tab === "mobility" && <MobilityTab clients={clients} />}
-        {tab === "programs" && <ProgramsTab clients={clients} exercises={exercises} />}
-        {tab === "nutrition" && <NutritionTargetsTab clients={clients} />}
-        {tab === "messages" && <MessagesTab clients={clients} />}
-        {tab === "community" && <CommunityBoard isTrainer clients={clients} />}
-        {tab === "blog" && <BlogTab isTrainer />}
+      {items === null && <div style={{ color: COLORS.textMuted, fontSize: 13, padding: "16px 0" }}>Loading activity…</div>}
+      {items !== null && shown.length === 0 && <div style={{ color: COLORS.textMuted, fontSize: 13, padding: "16px 0" }}>Nothing here yet. Activity shows up as clients log workouts, weigh in and message you.</div>}
+      {shown.slice(0, 40).map((it) => {
+        const st = FEED_STYLE[it.type];
+        return (
+          <div key={it.key} style={{ display: "flex", gap: 12, padding: "14px 0", borderBottom: `1px solid ${COLORS.border}` }}>
+            <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 999, background: COLORS.surfaceAlt, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, color: COLORS.textMuted }}>{initialsOf(it.name)}</div>
+              <div style={{ position: "absolute", right: -2, bottom: -2, width: 18, height: 18, borderRadius: 999, background: st.color, border: `2px solid ${COLORS.bg}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <st.icon size={10} color="#fff" />
+              </div>
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, lineHeight: 1.45 }}>
+                <span style={{ color: COLORS.accent, fontWeight: 600 }}>{it.name}</span> {it.verb}{it.hl ? " " : ""}{it.hl && <span style={{ color: COLORS.accent }}>{it.hl}</span>}{it.type === "message" ? "" : "."}
+              </div>
+              <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 3 }}>{fmtLong(it.date)}</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function StatTile({ title, sub, value, unit, hint, onClick, children }) {
+  return (
+    <div onClick={onClick} style={{ position: "relative", background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 18, padding: "16px 16px 18px", minHeight: 124, boxShadow: CARD_SHADOW, overflow: "hidden", cursor: onClick ? "pointer" : "default" }}>
+      <div style={{ fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 14, color: COLORS.textMuted }}>{title}</div>
+      {sub && <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{sub}</div>}
+      {children ? <div style={{ marginTop: 12 }}>{children}</div> : (
+        value != null && value !== "" ? (
+          <div style={{ marginTop: 14, fontFamily: HEAD_FONT, fontWeight: 800, fontSize: 32, lineHeight: 1 }}>
+            {value}<span style={{ fontSize: 13, fontWeight: 500, color: COLORS.textMuted, marginLeft: 4 }}>{unit}</span>
+          </div>
+        ) : <div style={{ marginTop: 14, fontSize: 12, color: COLORS.textMuted }}>{hint || "Nothing yet"}</div>
+      )}
+      {value != null && value !== "" && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, background: COLORS.accent }} />}
+    </div>
+  );
+}
+
+function scheduledForDate(data, iso) {
+  const dow = WEEK_DAYS[new Date(iso + "T00:00:00").getDay()];
+  return (data.program?.days || []).filter((d) => (data.scheduleOverrides?.[d.id] || d.dayOfWeek) === dow);
+}
+function dayDoneOn(data, iso, dayId, isToday) {
+  return (data.logs || []).some((l) => l.dayId === dayId && (l.date === iso || (isToday && l.date === todayISO())));
+}
+
+function ClientHome({ data, onGoTo }) {
+  const todayStr = localISO();
+  const [sel, setSel] = useState(todayStr);
+  const stripRef = useRef(null);
+  const todayRef = useRef(null);
+  const strip = useMemo(() => Array.from({ length: 21 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 3); return d; }), []);
+
+  useEffect(() => {
+    if (stripRef.current && todayRef.current) stripRef.current.scrollLeft = todayRef.current.offsetLeft - 20;
+  }, []);
+
+  const entries = useMemo(() => [...(data.bodyStats || [])].sort((a, b) => a.date.localeCompare(b.date)), [data.bodyStats]);
+  const latest = entries[entries.length - 1];
+  const latestFat = [...entries].reverse().find((e) => e.bodyFat != null);
+  const lean = latestFat ? (Number(latestFat.weight) * (1 - Number(latestFat.bodyFat) / 100)).toFixed(1) : null;
+  const photos = useMemo(() => [...(data.progressPhotos || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3), [data.progressPhotos]);
+  const consistency = computeConsistency(data.logs);
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const thisWeek = (data.logs || []).filter((l) => parseAny(l.date) >= weekAgo).length;
+
+  const selDate = new Date(sel + "T00:00:00");
+  const workouts = scheduledForDate(data, sel);
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div style={{ fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 18 }}>{longDayLabel(selDate)}</div>
+        <button onClick={() => { setSel(todayStr); if (stripRef.current && todayRef.current) stripRef.current.scrollLeft = todayRef.current.offsetLeft - 20; }} style={{ background: "none", border: "none", color: COLORS.accent, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Today</button>
       </div>
+
+      <div ref={stripRef} style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -20px 16px", padding: "2px 20px 6px" }}>
+        {strip.map((d) => {
+          const iso = localISO(d);
+          const on = iso === sel;
+          const has = scheduledForDate(data, iso).length > 0;
+          return (
+            <button key={iso} ref={iso === todayStr ? todayRef : null} onClick={() => setSel(iso)} style={{ flexShrink: 0, width: 52, padding: "9px 0 8px", borderRadius: 14, border: `1px solid ${on ? COLORS.accent : COLORS.border}`, background: on ? COLORS.accentDim : COLORS.surface, color: COLORS.text, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+              <span style={{ fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 18 }}>{d.getDate()}</span>
+              <span style={{ fontSize: 11, color: on ? COLORS.accent : COLORS.textMuted, fontWeight: 600 }}>{WEEK_DAYS[d.getDay()]}</span>
+              <span style={{ width: 5, height: 5, borderRadius: 999, background: has ? COLORS.accent : iso === todayStr ? COLORS.textMuted : "transparent", marginTop: 1 }} />
+            </button>
+          );
+        })}
+      </div>
+
+      {workouts.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "22px 0 30px", color: COLORS.textMuted }}>
+          <Coffee size={54} color={COLORS.border} />
+          <div style={{ fontSize: 17, marginTop: 10, color: COLORS.text }}>Nothing Scheduled</div>
+          <div style={{ fontSize: 12, marginTop: 4 }}>Rest day. Recover well.</div>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
+          {workouts.map((w) => {
+            const done = dayDoneOn(data, sel, w.id, sel === todayStr);
+            return (
+              <Card key={w.id} onClick={() => onGoTo("workouts")} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", cursor: "pointer" }}>
+                <div style={{ width: 42, height: 42, borderRadius: 12, background: done ? "#E3F6EA" : COLORS.accentDim, color: done ? COLORS.lime : COLORS.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {done ? <Check size={20} /> : <Dumbbell size={20} />}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 15 }}>{w.name}</div>
+                  <div style={{ fontSize: 12, color: COLORS.textMuted }}>{w.exercises.length} exercises · {done ? "Completed" : "Tap to start"}</div>
+                </div>
+                <ChevronRight size={18} color={COLORS.textMuted} />
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={{ fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 20, margin: "6px 0 12px" }}>My Progress</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <StatTile title="Body Weight" sub={latest ? fmtLong(latest.date) : null} value={latest ? latest.weight : null} unit="lbs" hint="Tap to log" onClick={() => onGoTo("progress")} />
+        <StatTile title="Body Fat" sub={latestFat ? fmtLong(latestFat.date) : null} value={latestFat ? latestFat.bodyFat : null} unit="%" hint="Tap to log" onClick={() => onGoTo("progress")} />
+        <StatTile title="Lean Body Mass" sub={latestFat ? fmtLong(latestFat.date) : null} value={lean} unit="lbs" hint="Needs body fat %" onClick={() => onGoTo("progress")} />
+        <StatTile title="Workouts" sub="Last 7 days" value={thisWeek} unit={thisWeek === 1 ? "workout" : "workouts"} onClick={() => onGoTo("progress")} />
+        <StatTile title="Streak" sub="Weeks in a row" value={consistency.weeklyStreak} unit={consistency.weeklyStreak === 1 ? "week" : "weeks"} onClick={() => onGoTo("progress")} />
+        <StatTile title="Photos" onClick={() => onGoTo("progress")}>
+          {photos.length === 0 ? <div style={{ fontSize: 12, color: COLORS.textMuted }}>Tap to add</div> : (
+            <div style={{ display: "flex", gap: 6 }}>
+              {photos.map((p) => <img key={p.id} src={p.url} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} />)}
+            </div>
+          )}
+        </StatTile>
+      </div>
+    </div>
+  );
+}
+
+function ClientCalendar({ data, onGoTo }) {
+  const todayStr = localISO();
+  const rows = useMemo(() => Array.from({ length: 31 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 2); return d; }), []);
+  return (
+    <div>
+      {rows.map((d) => {
+        const iso = localISO(d);
+        const diff = Math.round((new Date(iso + "T00:00:00") - new Date(todayStr + "T00:00:00")) / 86400000);
+        const prefix = diff === -1 ? "Yesterday, " : diff === 0 ? "Today, " : diff === 1 ? "Tomorrow, " : `${d.toLocaleDateString(undefined, { weekday: "long" })}, `;
+        const ws = scheduledForDate(data, iso);
+        return (
+          <div key={iso} style={{ padding: "15px 0", borderBottom: `1px solid ${COLORS.border}` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: HEAD_FONT, fontWeight: 700, fontSize: 16 }}>
+              {diff === 0 && <span style={{ width: 10, height: 10, borderRadius: 999, background: COLORS.accent }} />}
+              {prefix}{longDayLabel(d)}
+            </div>
+            {ws.map((w) => {
+              const done = dayDoneOn(data, iso, w.id, diff === 0);
+              return (
+                <div key={w.id} onClick={() => onGoTo("workouts")} style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, padding: "10px 12px", borderRadius: 12, background: COLORS.surface, border: `1px solid ${COLORS.border}`, cursor: "pointer" }}>
+                  <div style={{ color: done ? COLORS.lime : COLORS.accent, display: "flex" }}>{done ? <Check size={18} /> : <Dumbbell size={18} />}</div>
+                  <div style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{w.name}</div>
+                  <div style={{ fontSize: 11, color: done ? COLORS.lime : COLORS.textMuted, fontWeight: 600 }}>{done ? "Done" : `${w.exercises.length} ex`}</div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -2072,12 +2290,12 @@ function InquiriesSection({ onConvert }) {
     <Card style={{ marginBottom: 16, borderColor: COLORS.accent }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
         <Megaphone size={16} color={COLORS.accent} />
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 }}>New sign-up requests ({inquiries.length})</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 14 }}>New sign-up requests ({inquiries.length})</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {inquiries.map((inq) => (
           <div key={inq.id} style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 12 }}>
-            <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 13 }}>{inq.name}</div>
+            <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 13 }}>{inq.name}</div>
             <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>{inq.email}</div>
             {inq.message && <div style={{ fontSize: 12, color: COLORS.text, marginTop: 6, fontStyle: "italic" }}>"{inq.message}"</div>}
             <div style={{ fontSize: 10, color: COLORS.textMuted, marginTop: 6 }}>{new Date(inq.date).toLocaleString()}</div>
@@ -2141,7 +2359,7 @@ function InviteByEmail({ onSent, prefill }) {
 
   return (
     <Card style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Invite a new client by email</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Invite a new client by email</div>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 140 }}>
           <Field label="Name"><input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} /></Field>
@@ -2179,7 +2397,7 @@ function PendingInvites({ refreshKey }) {
 
   return (
     <Card style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Pending invites</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Pending invites</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {invites.map((i) => (
           <div key={i.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: COLORS.surfaceAlt, borderRadius: 8, padding: "8px 10px" }}>
@@ -2199,7 +2417,6 @@ function ClientsTab({ clients, exercises, onRefresh }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [pin, setPin] = useState("");
-  const [bootCamp, setBootCamp] = useState(false);
   const [editing, setEditing] = useState(null);
   const [showPaused, setShowPaused] = useState(false);
   const [prefillInvite, setPrefillInvite] = useState(null);
@@ -2207,9 +2424,9 @@ function ClientsTab({ clients, exercises, onRefresh }) {
   const addClient = async () => {
     if (!name.trim() || !pin.trim()) return;
     const list = await sGet("app:clients", []);
-    list.push({ id: uid(), name: name.trim(), pin: pin.trim(), status: "active", bootCamp });
+    list.push({ id: uid(), name: name.trim(), pin: pin.trim(), status: "active" });
     await sSet("app:clients", list);
-    setName(""); setPin(""); setBootCamp(false); setAdding(false);
+    setName(""); setPin(""); setAdding(false);
     onRefresh();
   };
 
@@ -2233,15 +2450,14 @@ function ClientsTab({ clients, exercises, onRefresh }) {
 
   const [inviteRefresh, setInviteRefresh] = useState(0);
 
-  const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-  const activeClients = clients.filter((c) => c.status !== "paused").slice().sort(byName);
-  const pausedClients = clients.filter((c) => c.status === "paused").slice().sort(byName);
+  const activeClients = clients.filter((c) => c.status !== "paused");
+  const pausedClients = clients.filter((c) => c.status === "paused");
   const visibleClients = showPaused ? pausedClients : activeClients;
 
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 16 }}>Clients ({activeClients.length})</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 16 }}>Clients ({activeClients.length})</div>
         <Btn onClick={() => setAdding(!adding)} variant={adding ? "ghost" : "primary"}>
           {adding ? <X size={15} /> : <Plus size={15} />} {adding ? "Cancel" : "Add client"}
         </Btn>
@@ -2257,10 +2473,6 @@ function ClientsTab({ clients, exercises, onRefresh }) {
               <Field label="PIN"><input style={inputStyle} value={pin} onChange={(e) => setPin(e.target.value)} /></Field>
             </div>
           </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: COLORS.textMuted, marginTop: 10, cursor: "pointer" }}>
-            <input type="checkbox" checked={bootCamp} onChange={(e) => setBootCamp(e.target.checked)} />
-            Boot Camp member (sees only the Boot Camp workout tab, on the shared group program)
-          </label>
           <Btn onClick={addClient}>Save client</Btn>
         </Card>
       )}
@@ -2287,12 +2499,9 @@ function ClientsTab({ clients, exercises, onRefresh }) {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{c.name}</div>
+                    <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif" }}>{c.name}</div>
                     {c.status === "paused" && (
                       <span style={{ fontSize: 10, color: COLORS.textMuted, background: COLORS.surfaceAlt, borderRadius: 6, padding: "2px 6px" }}>Paused</span>
-                    )}
-                    {c.bootCamp && (
-                      <span style={{ fontSize: 10, color: COLORS.lime, background: COLORS.surfaceAlt, borderRadius: 6, padding: "2px 6px" }}>Boot Camp</span>
                     )}
                   </div>
                   <div style={{ fontSize: 12, color: COLORS.textMuted }}>PIN: {c.pin}</div>
@@ -2313,37 +2522,14 @@ function ClientsTab({ clients, exercises, onRefresh }) {
                 </div>
               </div>
             )}
-            <ClientDetails clientId={c.id} clientName={c.name} exercises={exercises} />
+            <IntakeViewer clientId={c.id} />
+            <NutritionViewer clientId={c.id} />
+            <ProgressPhotosViewer clientId={c.id} />
+            <WorkoutLogViewer clientId={c.id} exercises={exercises} />
+            <ProgramScheduleViewer clientId={c.id} />
           </Card>
         ))}
       </div>
-    </div>
-  );
-}
-
-function ClientDetails({ clientId, clientName, exercises }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div style={{ marginTop: 10, borderTop: `1px solid ${COLORS.border}`, paddingTop: 10 }}>
-      <button
-        onClick={() => setOpen(!open)}
-        style={{ background: "none", border: "none", color: COLORS.text, fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 6 }}
-      >
-        <ChevronLeft size={14} color={COLORS.textMuted} style={{ transform: open ? "rotate(90deg)" : "rotate(-90deg)", flexShrink: 0 }} />
-        Client info
-      </button>
-      {open && (
-        <div style={{ marginTop: 4 }}>
-          <IntakeViewer clientId={clientId} />
-          <NutritionViewer clientId={clientId} />
-          <ProgressPhotosViewer clientId={clientId} />
-          <BodyStatsViewer clientId={clientId} />
-          <LogWorkoutForClient clientId={clientId} clientName={clientName} exercises={exercises} />
-          <WorkoutLogViewer clientId={clientId} exercises={exercises} />
-          <ProgramScheduleViewer clientId={clientId} />
-        </div>
-      )}
     </div>
   );
 }
@@ -2379,7 +2565,7 @@ function IntakeViewer({ clientId }) {
         loading ? <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8 }}>Loading…</div> :
         <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8, lineHeight: 1.6 }}>
           {waiver ? (
-            <div style={{ marginBottom: 8, padding: 8, background: waiver.hasFlags ? COLORS.accentDim : COLORS.surfaceAlt, borderRadius: 6 }}>
+            <div style={{ marginBottom: 8, padding: 8, background: waiver.hasFlags ? COLORS.warnBg : COLORS.surfaceAlt, borderRadius: 6 }}>
               <strong style={{ color: COLORS.text }}>Waiver:</strong> Signed by {waiver.signatureName} on {new Date(waiver.agreedAt).toLocaleDateString()}
               {waiver.hasFlags && <div style={{ color: COLORS.accent, marginTop: 4 }}>⚠ Flagged a "Yes" on the health screening — doctor clearance recommended.</div>}
             </div>
@@ -2525,318 +2711,10 @@ function ProgressPhotosViewer({ clientId }) {
   );
 }
 
-function BodyStatsViewer({ clientId }) {
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState(null);
-  const [weight, setWeight] = useState("");
-  const [bodyFat, setBodyFat] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const load = async () => {
-    setLoading(true);
-    const d = await sGet(`client:${clientId}`, { bodyStats: [], intake: {} });
-    setData(d);
-    setLoading(false);
-  };
-
-  const toggle = async () => {
-    if (!open && data === null) await load();
-    setOpen(!open);
-  };
-
-  const entries = useMemo(() => [...((data?.bodyStats) || [])].sort((a, b) => a.date.localeCompare(b.date)), [data]);
-  const latest = entries[entries.length - 1];
-  const intake = data?.intake || {};
-
-  const bmi = latest ? computeBMI(latest.weight, intake.heightIn) : null;
-  const bmr = latest ? computeBMR(latest.weight, intake.heightIn, intake.age, intake.gender) : null;
-  const leanMass = latest?.bodyFat ? (Number(latest.weight) * (1 - Number(latest.bodyFat) / 100)).toFixed(1) : null;
-  const fatMass = latest?.bodyFat ? (Number(latest.weight) * (Number(latest.bodyFat) / 100)).toFixed(1) : null;
-
-  const addEntry = async () => {
-    if (!weight.trim()) return;
-    setSaving(true);
-    const fresh = await sGet(`client:${clientId}`, { bodyStats: [], intake: {} });
-    const others = (fresh.bodyStats || []).filter((e) => e.date !== todayISO());
-    const next = [...others, { id: uid(), date: todayISO(), weight: Number(weight), bodyFat: bodyFat ? Number(bodyFat) : null, loggedBy: "trainer" }];
-    const nextData = { ...fresh, bodyStats: next };
-    await sSet(`client:${clientId}`, nextData);
-    setData(nextData);
-    setWeight("");
-    setBodyFat("");
-    setSaving(false);
-  };
-
-  const removeEntry = async (id) => {
-    const fresh = await sGet(`client:${clientId}`, { bodyStats: [], intake: {} });
-    const nextData = { ...fresh, bodyStats: (fresh.bodyStats || []).filter((e) => e.id !== id) };
-    await sSet(`client:${clientId}`, nextData);
-    setData(nextData);
-  };
-
-  const weightChart = entries.filter((e) => e.weight).map((e) => ({ date: fmtDate(e.date), value: e.weight, raw: e.date }));
-  const fatChart = entries.filter((e) => e.bodyFat != null).map((e) => ({ date: fmtDate(e.date), value: e.bodyFat, raw: e.date }));
-
-  return (
-    <div style={{ marginTop: 10, borderTop: `1px solid ${COLORS.border}`, paddingTop: 10 }}>
-      <button onClick={toggle} style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 11, cursor: "pointer", padding: 0 }}>
-        {open ? "Hide weight / body fat" : "View weight / body fat"}
-      </button>
-      {open && (
-        loading ? <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8 }}>Loading…</div> :
-        <div style={{ marginTop: 10 }}>
-          {!intake.heightIn && (
-            <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 10 }}>This client hasn't added their height yet, so BMI can't be calculated.</div>
-          )}
-
-          <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-            <input type="number" style={{ ...inputStyle, width: 110 }} placeholder="Weight (lbs)" value={weight} onChange={(e) => setWeight(e.target.value)} />
-            <input type="number" style={{ ...inputStyle, width: 130 }} placeholder="Body fat % (optional)" value={bodyFat} onChange={(e) => setBodyFat(e.target.value)} />
-            <Btn onClick={addEntry} disabled={saving} style={{ padding: "8px 14px", fontSize: 12 }}>{saving ? "Saving…" : "Log"}</Btn>
-          </div>
-
-          {!latest ? (
-            <div style={{ fontSize: 11, color: COLORS.textMuted }}>No weight or body fat logged yet.</div>
-          ) : (
-            <>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 8, marginBottom: 14 }}>
-                {bmi && (
-                  <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-                    <div style={{ fontSize: 10, color: COLORS.textMuted }}>BMI</div>
-                    <div style={{ fontSize: 15, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{bmi.toFixed(1)}</div>
-                    <div style={{ fontSize: 10, color: COLORS.accent }}>{bmiCategory(bmi)}</div>
-                  </div>
-                )}
-                {bmr && (
-                  <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-                    <div style={{ fontSize: 10, color: COLORS.textMuted }}>Est. BMR</div>
-                    <div style={{ fontSize: 15, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{bmr}</div>
-                    <div style={{ fontSize: 10, color: COLORS.textMuted }}>cal/day at rest</div>
-                  </div>
-                )}
-                {leanMass && (
-                  <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-                    <div style={{ fontSize: 10, color: COLORS.textMuted }}>Lean mass</div>
-                    <div style={{ fontSize: 15, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{leanMass} lbs</div>
-                  </div>
-                )}
-                {fatMass && (
-                  <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-                    <div style={{ fontSize: 10, color: COLORS.textMuted }}>Fat mass</div>
-                    <div style={{ fontSize: 15, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{fatMass} lbs</div>
-                  </div>
-                )}
-              </div>
-
-              {weightChart.length >= 2 && (
-                <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 6 }}>Weight over time</div>
-                  <div style={{ width: "100%", height: 140 }}>
-                    <ResponsiveContainer>
-                      <LineChart data={weightChart}>
-                        <CartesianGrid stroke={COLORS.border} strokeDasharray="3 3" />
-                        <XAxis dataKey="date" stroke={COLORS.textMuted} fontSize={10} />
-                        <YAxis stroke={COLORS.textMuted} fontSize={10} domain={["auto", "auto"]} />
-                        <Tooltip contentStyle={{ background: COLORS.surfaceAlt, border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 12 }} />
-                        <Line type="monotone" dataKey="value" stroke={COLORS.lime} strokeWidth={2} dot={{ r: 3, fill: COLORS.lime }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              )}
-
-              {fatChart.length >= 2 && (
-                <div style={{ marginBottom: 10 }}>
-                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 6 }}>Body fat % over time</div>
-                  <div style={{ width: "100%", height: 140 }}>
-                    <ResponsiveContainer>
-                      <LineChart data={fatChart}>
-                        <CartesianGrid stroke={COLORS.border} strokeDasharray="3 3" />
-                        <XAxis dataKey="date" stroke={COLORS.textMuted} fontSize={10} />
-                        <YAxis stroke={COLORS.textMuted} fontSize={10} domain={["auto", "auto"]} />
-                        <Tooltip contentStyle={{ background: COLORS.surfaceAlt, border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 12 }} />
-                        <Line type="monotone" dataKey="value" stroke={COLORS.accent} strokeWidth={2} dot={{ r: 3, fill: COLORS.accent }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                {[...entries].reverse().slice(0, 6).map((e) => (
-                  <div key={e.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: `1px solid ${COLORS.border}` }}>
-                    <div style={{ fontSize: 11, color: COLORS.textMuted }}>
-                      {fmtDate(e.date)} — {e.weight} lbs{e.bodyFat != null ? ` · ${e.bodyFat}% BF` : ""}{e.loggedBy === "trainer" ? " · logged by you" : ""}
-                    </div>
-                    <button onClick={() => removeEntry(e.id)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}><Trash2 size={13} /></button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LogWorkoutForClient({ clientId, clientName, exercises }) {
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [days, setDays] = useState([]);
-  const [logs, setLogs] = useState([]);
-  const [dayIdx, setDayIdx] = useState(0);
-  const [entries, setEntries] = useState([]);
-  const [status, setStatus] = useState("");
-  const [minimized, setMinimized] = useState(false);
-
-  const toggle = async () => {
-    if (!open) {
-      setLoading(true);
-      const data = await sGet(`client:${clientId}`, { program: { days: [] }, logs: [] });
-      const d = data.program?.days || [];
-      const overrides = data.scheduleOverrides || {};
-      const todayFullName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()];
-      const matchIdx = d.findIndex((day) => (overrides[day.id] || day.dayOfWeek || day.name || "").startsWith(todayFullName));
-      setDays(d);
-      setLogs(data.logs || []);
-      setDayIdx(matchIdx >= 0 ? matchIdx : 0);
-      setLoading(false);
-    }
-    setOpen(!open);
-  };
-
-  const day = days[dayIdx];
-
-  useEffect(() => {
-    if (!day) { setEntries([]); return; }
-    const existing = logs.find((l) => l.date === todayISO() && l.dayId === day.id);
-    setEntries(existing?.entries || []);
-    setMinimized(!!existing);
-  }, [dayIdx, days]);
-
-  const getSetsFor = (dayExId, defaultSets) => {
-    const found = entries.find((e) => e.dayExId === dayExId);
-    if (found) return found.sets;
-    return Array.from({ length: Number(defaultSets) || 1 }, () => ({ reps: "", weight: "" }));
-  };
-
-  const updateSet = (dayExId, exerciseId, defaultSets, setIdx, field, value) => {
-    const current = getSetsFor(dayExId, defaultSets);
-    const nextSets = autofillSets(current, setIdx, field, value);
-    const others = entries.filter((e) => e.dayExId !== dayExId);
-    setEntries([...others, { dayExId, exerciseId, sets: nextSets }]);
-  };
-
-  const saveWorkout = async () => {
-    const data = await sGet(`client:${clientId}`, { program: { days: [] }, logs: [] });
-    const nextLogs = (data.logs || []).filter((l) => !(l.date === todayISO() && l.dayId === day.id));
-    nextLogs.push({ date: todayISO(), dayId: day.id, dayName: day.name, entries, loggedBy: "trainer" });
-    await sSet(`client:${clientId}`, { ...data, logs: nextLogs });
-    setLogs(nextLogs);
-    setStatus("Saved");
-    setMinimized(true);
-    setTimeout(() => setStatus(""), 2500);
-  };
-
-  return (
-    <div style={{ marginTop: 10, borderTop: `1px solid ${COLORS.border}`, paddingTop: 10 }}>
-      <button onClick={toggle} style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 11, cursor: "pointer", padding: 0 }}>
-        {open ? "Hide log workout" : "Log a workout for them"}
-      </button>
-      {open && (
-        loading ? <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8 }}>Loading…</div> :
-        days.length === 0 ? (
-          <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8 }}>{clientName} doesn't have a program assigned yet.</div>
-        ) : (
-          <div style={{ marginTop: 10 }}>
-            <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
-              {days.map((d, i) => (
-                <button
-                  key={d.id}
-                  onClick={() => setDayIdx(i)}
-                  style={{
-                    padding: "6px 10px", borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: "pointer",
-                    border: `1px solid ${i === dayIdx ? COLORS.accent : COLORS.border}`,
-                    background: i === dayIdx ? COLORS.accentDim : COLORS.surfaceAlt,
-                    color: i === dayIdx ? COLORS.accent : COLORS.text,
-                  }}
-                >
-                  {d.name}
-                </button>
-              ))}
-            </div>
-            {day && (
-              minimized ? (
-                <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.lime, fontWeight: 600, fontSize: 12 }}>
-                      <Check size={14} /> Workout saved
-                    </div>
-                    <button onClick={() => setMinimized(false)} style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 11, fontWeight: 600, cursor: "pointer", padding: 0 }}>
-                      Edit
-                    </button>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    {day.exercises.map((ex) => {
-                      const exDef = exercises.find((e) => e.id === ex.exerciseId);
-                      const entry = entries.find((e) => e.dayExId === ex.id);
-                      return (
-                        <div key={ex.id} style={{ fontSize: 11, color: COLORS.textMuted, display: "flex", justifyContent: "space-between", gap: 10 }}>
-                          <span>{exDef?.name || "Exercise"}</span>
-                          <span>{entry ? formatSets(entry.sets) : "—"}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {day.exercises.map((ex) => {
-                    const exDef = exercises.find((e) => e.id === ex.exerciseId);
-                    const sets = getSetsFor(ex.id, ex.sets);
-                    const last = findLastSets(logs, ex.exerciseId, todayISO(), day.id);
-                    return (
-                      <div key={ex.id} style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-                        <div style={{ fontSize: 12, fontWeight: 600 }}>{exDef?.name || "Exercise"}</div>
-                        <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 6 }}>Target: {ex.sets} × {ex.reps}</div>
-                        {last && (
-                          <div style={{ fontSize: 11, color: COLORS.accent, marginBottom: 6 }}>
-                            Last time ({fmtDate(last.date)}): {formatSets(last.sets)}
-                          </div>
-                        )}
-                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                          {sets.map((s, i) => (
-                            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <span style={{ fontSize: 11, color: COLORS.textMuted, width: 42 }}>Set {i + 1}</span>
-                              <input placeholder="reps" style={{ ...inputStyle, width: 70 }} value={s.reps} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "reps", e.target.value)} />
-                              <input placeholder="lbs" style={{ ...inputStyle, width: 70 }} value={s.weight} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "weight", e.target.value)} />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )
-            )}
-            {day && !minimized && (
-              <Btn onClick={saveWorkout} style={{ width: "100%", marginTop: 12 }}><Check size={16} /> Save {clientName}'s workout</Btn>
-            )}
-            {status && <div style={{ fontSize: 11, color: COLORS.lime, marginTop: 8 }}>{status}</div>}
-          </div>
-        )
-      )}
-    </div>
-  );
-}
-
 function WorkoutLogViewer({ clientId, exercises }) {
   const [open, setOpen] = useState(false);
   const [logs, setLogs] = useState(null);
   const [program, setProgram] = useState(null);
-  const [bootcampProgram, setBootcampProgram] = useState(null);
   const [loading, setLoading] = useState(false);
   const [expandedLog, setExpandedLog] = useState(null);
 
@@ -2844,11 +2722,8 @@ function WorkoutLogViewer({ clientId, exercises }) {
     if (!open && logs === null) {
       setLoading(true);
       const data = await sGet(`client:${clientId}`, {});
-      const personal = (data.logs || []).map((l) => ({ ...l, source: "Personal" }));
-      const bootcamp = (data.bootcampLogs || []).map((l) => ({ ...l, source: "Boot Camp" }));
-      setLogs([...personal, ...bootcamp].sort((a, b) => b.date.localeCompare(a.date)));
+      setLogs([...(data.logs || [])].sort((a, b) => b.date.localeCompare(a.date)));
       setProgram(data.program || { days: [] });
-      setBootcampProgram(data.bootcampProgram || { days: [] });
       setLoading(false);
     }
     setOpen(!open);
@@ -2870,7 +2745,7 @@ function WorkoutLogViewer({ clientId, exercises }) {
               <div key={key} style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }} onClick={() => setExpandedLog(isOpen ? null : key)}>
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: COLORS.text }}>{fmtDate(log.date)} — {log.dayName || "Workout"}{log.freeform ? " (self-logged)" : ""}{log.source === "Boot Camp" ? " · Boot Camp" : ""}{log.loggedBy === "trainer" ? " · Logged by you" : ""}</div>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: COLORS.text }}>{fmtDate(log.date)} — {log.dayName || "Workout"}{log.freeform ? " (self-logged)" : ""}</div>
                   </div>
                   <ChevronLeft size={13} color={COLORS.textMuted} style={{ transform: isOpen ? "rotate(90deg)" : "rotate(-90deg)", flexShrink: 0 }} />
                 </div>
@@ -2878,7 +2753,7 @@ function WorkoutLogViewer({ clientId, exercises }) {
                   <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
                     {(log.entries || []).map((entry, i) => (
                       <div key={i}>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: COLORS.accent }}>{resolveLogExerciseName(log, entry, log.source === "Boot Camp" ? bootcampProgram : program, exercises)}</div>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: COLORS.accent }}>{resolveLogExerciseName(log, entry, program, exercises)}</div>
                         {(entry.sets || []).map((s, si) => (
                           <div key={si} style={{ fontSize: 11, color: COLORS.textMuted, paddingLeft: 8 }}>Set {si + 1}: {s.reps || "—"} reps × {s.weight || "—"} lbs</div>
                         ))}
@@ -2967,7 +2842,6 @@ function EditClientRow({ client, onSave, onCancel }) {
   const [name, setName] = useState(client.name);
   const [pin, setPin] = useState(client.pin);
   const [stripeLink, setStripeLink] = useState(client.stripeLink || "");
-  const [bootCamp, setBootCamp] = useState(!!client.bootCamp);
   return (
     <div>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
@@ -2981,19 +2855,15 @@ function EditClientRow({ client, onSave, onCancel }) {
       <Field label="Stripe Payment Link (optional)">
         <input style={inputStyle} placeholder="https://buy.stripe.com/..." value={stripeLink} onChange={(e) => setStripeLink(e.target.value)} />
       </Field>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: COLORS.textMuted, marginBottom: 12, cursor: "pointer" }}>
-        <input type="checkbox" checked={bootCamp} onChange={(e) => setBootCamp(e.target.checked)} />
-        Boot Camp member (sees only the Boot Camp workout tab, on the shared group program)
-      </label>
       <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        <Btn onClick={() => onSave({ name, pin, stripeLink: stripeLink.trim(), bootCamp })}><Check size={15} /></Btn>
+        <Btn onClick={() => onSave({ name, pin, stripeLink: stripeLink.trim() })}><Check size={15} /></Btn>
         <Btn variant="ghost" onClick={onCancel}><X size={15} /></Btn>
       </div>
     </div>
   );
 }
 
-function LibraryTab({ exercises, onRefresh, clients = [] }) {
+function LibraryTab({ exercises, onRefresh }) {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", muscle: "Legs", equipment: "Barbell", instructions: "", videoUrl: "" });
   const [muscleFilter, setMuscleFilter] = useState("All");
@@ -3019,9 +2889,8 @@ function LibraryTab({ exercises, onRefresh, clients = [] }) {
 
   return (
     <div>
-      <RepairExerciseLinks clients={clients} exercises={exercises} templates={TEMPLATE_PROGRAMS} seedExercises={SEED_EXERCISES} onRefresh={onRefresh} />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 16 }}>Exercise Library ({exercises.length})</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 16 }}>Exercise Library ({exercises.length})</div>
         <Btn onClick={() => setAdding(!adding)} variant={adding ? "ghost" : "primary"}>
           {adding ? <X size={15} /> : <Plus size={15} />} {adding ? "Cancel" : "Add exercise"}
         </Btn>
@@ -3065,7 +2934,7 @@ function LibraryTab({ exercises, onRefresh, clients = [] }) {
         {filtered.map((e) => (
           <Card key={e.id} style={{ padding: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>{e.name}</div>
+              <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 14 }}>{e.name}</div>
               <button onClick={() => removeExercise(e.id)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}><Trash2 size={14} /></button>
             </div>
             <div style={{ fontSize: 11, color: COLORS.accent, marginTop: 4 }}>{e.muscle} · {e.equipment}</div>
@@ -3104,235 +2973,26 @@ function VideoLinkEditor({ exercise, onSaved }) {
   );
 }
 
-// ============================================================
-// Custom workout templates: build one from scratch, or copy an existing one and tweak it.
-// Saved in Firestore under the key "app:customTemplates".
-const TEMPLATE_LEVELS = ["Beginner", "Intermediate", "Advanced", "All levels"];
-
-function blankTemplate() {
-  return { id: `tpl-custom-${uid()}`, name: "", level: "Beginner", description: "", days: [{ name: "Day 1", exercises: [] }] };
-}
-
-function copyTemplate(t) {
-  return {
-    id: `tpl-custom-${uid()}`,
-    name: `${t.name} (copy)`,
-    level: t.level || "Beginner",
-    description: t.description || "",
-    days: t.days.map((d) => ({
-      name: d.name,
-      exercises: d.exercises.map((e) => ({ exerciseName: e.exerciseName, sets: e.sets, reps: e.reps })),
-    })),
-  };
-}
-
-function TemplateBuilder({ initial, mode, exercises, onSave, onCancel }) {
-  const [name, setName] = useState(initial.name || "");
-  const [level, setLevel] = useState(initial.level || "Beginner");
-  const [description, setDescription] = useState(initial.description || "");
-  const [days, setDays] = useState(() =>
-    initial.days.map((d) => ({ key: uid(), name: d.name, exercises: d.exercises.map((e) => ({ key: uid(), ...e })) }))
-  );
-  const [error, setError] = useState("");
-
-  const byMuscle = useMemo(() => {
-    const groups = {};
-    [...exercises].sort((a, b) => a.name.localeCompare(b.name)).forEach((e) => {
-      const g = e.muscle || "Other";
-      (groups[g] = groups[g] || []).push(e);
-    });
-    return groups;
-  }, [exercises]);
-
-  const updateDay = (key, patch) => setDays((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d)));
-  const addDay = () => setDays((ds) => [...ds, { key: uid(), name: `Day ${ds.length + 1}`, exercises: [] }]);
-  const removeDay = (key) => setDays((ds) => ds.filter((d) => d.key !== key));
-
-  const addExercise = (dayKey, exerciseName) => {
-    if (!exerciseName) return;
-    setDays((ds) =>
-      ds.map((d) => (d.key === dayKey ? { ...d, exercises: [...d.exercises, { key: uid(), exerciseName, sets: 3, reps: "10-12" }] } : d))
-    );
-  };
-  const updateExercise = (dayKey, exKey, patch) =>
-    setDays((ds) =>
-      ds.map((d) => (d.key === dayKey ? { ...d, exercises: d.exercises.map((e) => (e.key === exKey ? { ...e, ...patch } : e)) } : d))
-    );
-  const removeExercise = (dayKey, exKey) =>
-    setDays((ds) => ds.map((d) => (d.key === dayKey ? { ...d, exercises: d.exercises.filter((e) => e.key !== exKey) } : d)));
-
-  const handleSave = () => {
-    const cleanDays = days
-      .map((d, i) => ({
-        name: d.name.trim() || `Day ${i + 1}`,
-        exercises: d.exercises
-          .filter((e) => e.exerciseName)
-          .map((e) => ({ exerciseName: e.exerciseName, sets: Number(e.sets) || 1, reps: String(e.reps || "").trim() || "10" })),
-      }))
-      .filter((d) => d.exercises.length > 0);
-    if (!name.trim()) { setError("Give the template a name."); return; }
-    if (cleanDays.length === 0) { setError("Add at least one exercise to a day."); return; }
-    setError("");
-    onSave({ id: initial.id, name: name.trim(), level, description: description.trim(), days: cleanDays });
-  };
-
-  return (
-    <Card>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, color: COLORS.text }}>{mode === "edit" ? "Edit template" : "New template"}</div>
-        <button onClick={onCancel} style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer" }}><X size={18} /></button>
-      </div>
-
-      <Field label="Template name">
-        <input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Glute Focus, 4 Days" />
-      </Field>
-      <div style={{ display: "flex", gap: 10 }}>
-        <div style={{ flex: 1 }}>
-          <Field label="Level">
-            <select style={inputStyle} value={level} onChange={(e) => setLevel(e.target.value)}>
-              {TEMPLATE_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </Field>
-        </div>
-      </div>
-      <Field label="Description (optional)">
-        <textarea style={{ ...inputStyle, minHeight: 60, resize: "vertical" }} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Who is this for and what does it focus on?" />
-      </Field>
-
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, margin: "6px 0 10px", color: COLORS.text }}>Workout days</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 12 }}>
-        {days.map((d) => (
-          <div key={d.key} style={{ background: COLORS.surfaceAlt, borderRadius: 10, padding: 12 }}>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
-              <input style={{ ...inputStyle, fontWeight: 600 }} value={d.name} onChange={(e) => updateDay(d.key, { name: e.target.value })} placeholder="Day name" />
-              {days.length > 1 && (
-                <button onClick={() => removeDay(d.key)} title="Remove day" style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}><Trash2 size={15} /></button>
-              )}
-            </div>
-
-            {d.exercises.map((e) => (
-              <div key={e.key} style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8 }}>
-                <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 500, color: COLORS.text }}>{e.exerciseName}</div>
-                <input type="number" min="1" style={{ ...inputStyle, width: 54, padding: "8px 6px", textAlign: "center" }} value={e.sets} onChange={(ev) => updateExercise(d.key, e.key, { sets: ev.target.value })} title="Sets" placeholder="Sets" />
-                <span style={{ color: COLORS.textMuted, fontSize: 12 }}>x</span>
-                <input style={{ ...inputStyle, width: 84, padding: "8px 6px", textAlign: "center" }} value={e.reps} onChange={(ev) => updateExercise(d.key, e.key, { reps: ev.target.value })} title="Reps (like 10-12 or 30 sec)" placeholder="Reps" />
-                <button onClick={() => removeExercise(d.key, e.key)} title="Remove exercise" style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer", padding: 2 }}><X size={15} /></button>
-              </div>
-            ))}
-
-            <select style={inputStyle} value="" onChange={(ev) => addExercise(d.key, ev.target.value)}>
-              <option value="">+ Add exercise…</option>
-              {Object.keys(byMuscle).sort().map((g) => (
-                <optgroup key={g} label={g}>
-                  {byMuscle[g].map((ex) => <option key={ex.id} value={ex.name}>{ex.name}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-        ))}
-      </div>
-
-      <Btn variant="subtle" onClick={addDay}><Plus size={15} /> Add a day</Btn>
-      <div style={{ fontSize: 11, color: COLORS.textMuted, lineHeight: 1.5, marginTop: 10 }}>
-        Don't see an exercise? Add it in the Library tab first, then it will show up in this list.
-      </div>
-
-      {error && <div style={{ color: COLORS.danger, fontSize: 12, marginTop: 12 }}>{error}</div>}
-
-      <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-        <Btn onClick={handleSave}>Save template</Btn>
-        <Btn variant="ghost" onClick={onCancel}>Cancel</Btn>
-      </div>
-    </Card>
-  );
-}
-
-function resolveTemplateDays(template, exercises) {
-  const missing = [];
-  const days = template.days.map((day) => ({
-    id: uid(),
-    name: day.name,
-    exercises: day.exercises.map((ex) => {
-      const found = exercises.find((e) => e.name.toLowerCase() === ex.exerciseName.toLowerCase());
-      if (!found) missing.push(ex.exerciseName);
-      return { id: uid(), exerciseId: found?.id || null, sets: ex.sets, reps: ex.reps, notes: "" };
-    }).filter((ex) => ex.exerciseId),
-  }));
-  return { days, missing };
-}
-
-async function broadcastBootCampProgram(template, weeks, clients, exercises) {
-  const bootCampClients = clients.filter((c) => c.bootCamp);
-  if (bootCampClients.length === 0) return { count: 0, missing: [] };
-  let anyMissing = [];
-  let globalDays = null;
-  for (const c of bootCampClients) {
-    const { days, missing } = resolveTemplateDays(template, exercises);
-    if (!globalDays) globalDays = days;
-    anyMissing = [...anyMissing, ...missing];
-    const data = await sGet(`client:${c.id}`, { program: { days: [] }, logs: [], messages: [] });
-    await sSet(`client:${c.id}`, { ...data, bootcampProgram: { days, name: template.name, startDate: todayISO(), weeks } });
-  }
-  await sSet("app:bootcampProgram", { name: template.name, days: globalDays, weeks, assignedDate: todayISO(), templateId: template.id });
-  return { count: bootCampClients.length, missing: [...new Set(anyMissing)] };
-}
-
 function TemplatesTab({ clients, exercises }) {
   const [expandedId, setExpandedId] = useState(null);
   const [assignTarget, setAssignTarget] = useState({}); // templateId -> clientId
   const [weeksTarget, setWeeksTarget] = useState({}); // templateId -> weeks
   const [confirming, setConfirming] = useState(null); // templateId awaiting confirm
   const [status, setStatus] = useState({}); // templateId -> status message
-  const [customTemplates, setCustomTemplates] = useState([]);
-  const [builder, setBuilder] = useState(null); // null, or { template, mode: "new" | "edit" }
-  const [folderMap, setFolderMap] = useState({}); // templateId -> folder name
-  const [openFolders, setOpenFolders] = useState({ Unfiled: true }); // folder name -> expanded?
-  const [movingId, setMovingId] = useState(null); // templateId currently showing the folder picker
-  const [newFolderText, setNewFolderText] = useState("");
 
-  useEffect(() => {
-    (async () => {
-      setCustomTemplates(await sGet("app:customTemplates", []));
-      setFolderMap(await sGet("app:templateFolders", {}));
-    })();
-  }, []);
-
-  const setTemplateFolder = async (templateId, folder) => {
-    const current = await sGet("app:templateFolders", {});
-    const next = { ...current };
-    if (folder) next[templateId] = folder; else delete next[templateId];
-    const ok = await sSet("app:templateFolders", next);
-    if (ok) {
-      setFolderMap(next);
-      if (folder) setOpenFolders((o) => ({ ...o, [folder]: true }));
-    }
-    setMovingId(null);
-    setNewFolderText("");
+  const resolveDays = (template) => {
+    const missing = [];
+    const days = template.days.map((day) => ({
+      id: uid(),
+      name: day.name,
+      exercises: day.exercises.map((ex) => {
+        const found = exercises.find((e) => e.name.toLowerCase() === ex.exerciseName.toLowerCase());
+        if (!found) missing.push(ex.exerciseName);
+        return { id: uid(), exerciseId: found?.id || null, sets: ex.sets, reps: ex.reps, notes: "" };
+      }).filter((ex) => ex.exerciseId),
+    }));
+    return { days, missing };
   };
-
-  const saveCustomTemplate = async (template) => {
-    const current = await sGet("app:customTemplates", []);
-    const exists = current.some((t) => t.id === template.id);
-    const next = exists ? current.map((t) => (t.id === template.id ? template : t)) : [template, ...current];
-    const ok = await sSet("app:customTemplates", next);
-    if (!ok) {
-      alert("Couldn't save the template. Check your connection and try again.");
-      return;
-    }
-    setCustomTemplates(next);
-    setBuilder(null);
-  };
-
-  const deleteCustomTemplate = async (id) => {
-    if (!window.confirm("Delete this template? Programs already assigned to clients won't change.")) return;
-    const current = await sGet("app:customTemplates", []);
-    const next = current.filter((t) => t.id !== id);
-    if (await sSet("app:customTemplates", next)) setCustomTemplates(next);
-  };
-
-  const allTemplates = [...customTemplates.map((t) => ({ ...t, custom: true })), ...TEMPLATE_PROGRAMS];
-
-  const resolveDays = (template) => resolveTemplateDays(template, exercises);
 
   const assignNow = async (template) => {
     const clientId = assignTarget[template.id];
@@ -3344,23 +3004,6 @@ function TemplatesTab({ clients, exercises }) {
     setStatus({ ...status, [template.id]: missing.length ? `Started now — couldn't find: ${missing.join(", ")}` : "Started now" });
     setConfirming(null);
     setTimeout(() => setStatus((s) => ({ ...s, [template.id]: null })), 4000);
-  };
-
-  const assignToBootCampGroup = async (template) => {
-    const weeks = Number(weeksTarget[template.id]) || null;
-    const { count, missing } = await broadcastBootCampProgram(template, weeks, clients, exercises);
-    if (count === 0) {
-      setStatus({ ...status, [template.id]: "No Boot Camp members yet — check \"Boot Camp member\" for clients in the Clients tab." });
-      setTimeout(() => setStatus((s) => ({ ...s, [template.id]: null })), 5000);
-      return;
-    }
-    setStatus({
-      ...status,
-      [template.id]: missing.length
-        ? `Assigned to ${count} Boot Camp client${count === 1 ? "" : "s"} — couldn't find: ${missing.join(", ")}`
-        : `Assigned to ${count} Boot Camp client${count === 1 ? "" : "s"}`,
-    });
-    setTimeout(() => setStatus((s) => ({ ...s, [template.id]: null })), 5000);
   };
 
   const addToSchedule = async (template) => {
@@ -3380,486 +3023,93 @@ function TemplatesTab({ clients, exercises }) {
     setTimeout(() => setStatus((s) => ({ ...s, [template.id]: null })), 5000);
   };
 
-  if (builder) {
-    return <TemplateBuilder initial={builder.template} mode={builder.mode} exercises={exercises} onSave={saveCustomTemplate} onCancel={() => setBuilder(null)} />;
-  }
-
   if (clients.length === 0) {
     return <div style={{ color: COLORS.textMuted, fontSize: 13 }}>Add a client first, then come back here to assign them a program.</div>;
   }
 
-  const existingFolderNames = [...new Set(Object.values(folderMap))].filter(Boolean).sort();
-
-  const grouped = allTemplates.reduce((acc, t) => {
-    const f = folderMap[t.id] || "Unfiled";
-    (acc[f] = acc[f] || []).push(t);
-    return acc;
-  }, {});
-  const folderOrder = Object.keys(grouped).sort((a, b) => {
-    if (a === "Unfiled") return 1;
-    if (b === "Unfiled") return -1;
-    return a.localeCompare(b);
-  });
-
-  const renderTemplateCard = (t) => (
-    <Card key={t.id}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-        <div>
-          <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 15, color: COLORS.text }}>{t.name}{t.custom && <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: COLORS.lime }}>Custom</span>}</div>
-          <div style={{ fontSize: 11, color: COLORS.accent, marginTop: 2 }}>{t.level} · {t.days.length} days/week</div>
-          <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, lineHeight: 1.5 }}>{t.description}</div>
-        </div>
-        <button onClick={() => setExpandedId(expandedId === t.id ? null : t.id)} style={{ background: "none", border: `1px solid ${COLORS.border}`, borderRadius: 8, color: COLORS.textMuted, cursor: "pointer", padding: "6px 10px", fontSize: 11, flexShrink: 0 }}>
-          {expandedId === t.id ? "Hide" : "Preview"}
-        </button>
-      </div>
-
-      <div style={{ display: "flex", gap: 16, marginTop: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <button onClick={() => setBuilder({ mode: "new", template: copyTemplate(t) })} style={{ background: "none", border: "none", color: COLORS.accent, cursor: "pointer", fontSize: 12, fontWeight: 600, padding: 0 }}>Copy and edit</button>
-        {t.custom && (
-          <>
-            <button onClick={() => setBuilder({ mode: "edit", template: t })} style={{ background: "none", border: "none", color: COLORS.accent, cursor: "pointer", fontSize: 12, fontWeight: 600, padding: 0 }}>Edit</button>
-            <button onClick={() => deleteCustomTemplate(t.id)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer", fontSize: 12, fontWeight: 600, padding: 0 }}>Delete</button>
-          </>
-        )}
-        <span style={{ fontSize: 11, color: COLORS.textMuted }}>·</span>
-        <span style={{ fontSize: 11, color: COLORS.textMuted }}>Folder: {folderMap[t.id] || "Unfiled"}</span>
-        <button onClick={() => { setMovingId(movingId === t.id ? null : t.id); setNewFolderText(""); }} style={{ background: "none", border: "none", color: COLORS.accent, cursor: "pointer", fontSize: 12, fontWeight: 600, padding: 0 }}>
-          {movingId === t.id ? "Cancel" : "Move to folder"}
-        </button>
-      </div>
-
-      {movingId === t.id && (
-        <div style={{ marginTop: 10, padding: 10, background: COLORS.surfaceAlt, borderRadius: 8, display: "flex", flexDirection: "column", gap: 8 }}>
-          {folderMap[t.id] && (
-            <button onClick={() => setTemplateFolder(t.id, null)} style={{ alignSelf: "flex-start", background: "none", border: `1px solid ${COLORS.border}`, borderRadius: 6, color: COLORS.textMuted, cursor: "pointer", fontSize: 11, padding: "4px 8px" }}>
-              Remove from folder (back to Unfiled)
-            </button>
-          )}
-          {existingFolderNames.length > 0 && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {existingFolderNames.map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setTemplateFolder(t.id, f)}
-                  style={{
-                    background: "none",
-                    border: `1px solid ${f === folderMap[t.id] ? COLORS.accent : COLORS.border}`,
-                    borderRadius: 6,
-                    color: f === folderMap[t.id] ? COLORS.accent : COLORS.text,
-                    cursor: "pointer",
-                    fontSize: 11,
-                    padding: "4px 8px",
-                  }}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-          )}
-          <div style={{ display: "flex", gap: 6 }}>
-            <input
-              placeholder="New folder name…"
-              style={{ ...inputStyle, flex: 1 }}
-              value={newFolderText}
-              onChange={(e) => setNewFolderText(e.target.value)}
-            />
-            <Btn
-              style={{ padding: "8px 12px", fontSize: 12 }}
-              disabled={!newFolderText.trim()}
-              onClick={() => setTemplateFolder(t.id, newFolderText.trim())}
-            >
-              Save
-            </Btn>
-          </div>
-        </div>
-      )}
-
-      {expandedId === t.id && (
-        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
-          {t.days.map((day, i) => (
-            <div key={i} style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, color: COLORS.text }}>{day.name}</div>
-              {day.exercises.map((ex, j) => (
-                <div key={j} style={{ fontSize: 11, color: COLORS.textMuted, display: "flex", justifyContent: "space-between", padding: "2px 0" }}>
-                  <span>{ex.exerciseName}</span>
-                  <span>{ex.sets} × {ex.reps}</span>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", flexWrap: "wrap" }}>
-        <select
-          style={{ ...inputStyle, maxWidth: 190 }}
-          value={assignTarget[t.id] || ""}
-          onChange={(e) => setAssignTarget({ ...assignTarget, [t.id]: e.target.value })}
-        >
-          <option value="">Choose a client…</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <input
-          type="number"
-          min="1"
-          placeholder="Weeks"
-          title="How many weeks this program runs before the next scheduled one can start (leave blank to run indefinitely)"
-          style={{ ...inputStyle, width: 80 }}
-          value={weeksTarget[t.id] || ""}
-          onChange={(e) => setWeeksTarget({ ...weeksTarget, [t.id]: e.target.value })}
-        />
-        {confirming === t.id ? (
-          <>
-            <span style={{ fontSize: 11, color: COLORS.danger }}>Replace their current program?</span>
-            <Btn style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => assignNow(t)}>Yes, start now</Btn>
-            <Btn variant="ghost" style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => setConfirming(null)}>Cancel</Btn>
-          </>
-        ) : (
-          <>
-            <Btn
-              style={{ padding: "8px 12px", fontSize: 12 }}
-              disabled={!assignTarget[t.id]}
-              onClick={() => setConfirming(t.id)}
-            >
-              Start now
-            </Btn>
-            <Btn
-              variant="subtle"
-              style={{ padding: "8px 12px", fontSize: 12 }}
-              disabled={!assignTarget[t.id]}
-              onClick={() => addToSchedule(t)}
-            >
-              Add to schedule
-            </Btn>
-          </>
-        )}
-        <Btn
-          variant="subtle"
-          style={{ padding: "8px 12px", fontSize: 12 }}
-          onClick={() => assignToBootCampGroup(t)}
-        >
-          <Users size={13} /> Assign to Boot Camp group
-        </Btn>
-      </div>
-      {status[t.id] && <div style={{ fontSize: 11, color: status[t.id].startsWith("Started") || status[t.id].startsWith("Scheduled") ? COLORS.lime : COLORS.danger, marginTop: 8 }}>{status[t.id]}</div>}
-    </Card>
-  );
-
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 16, color: COLORS.text }}>Program templates</div>
-        <Btn onClick={() => setBuilder({ mode: "new", template: blankTemplate() })}><Plus size={15} /> New template</Btn>
-      </div>
-      <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>"Start now" replaces their current program immediately. "Add to schedule" queues it to begin right after their current program (or last scheduled one) ends. Use "Move to folder" on any template to group them — handy for a client's multi-month program.</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 16, marginBottom: 6 }}>Program templates</div>
+      <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>"Start now" replaces their current program immediately. "Add to schedule" queues it to begin right after their current program (or last scheduled one) ends.</div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {folderOrder.map((folder) => {
-          const items = grouped[folder];
-          const isOpen = !!openFolders[folder];
-          return (
-            <div key={folder}>
-              <button
-                onClick={() => setOpenFolders({ ...openFolders, [folder]: !isOpen })}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  background: COLORS.surfaceAlt,
-                  border: `1px solid ${COLORS.border}`,
-                  borderRadius: 8,
-                  padding: "10px 14px",
-                  cursor: "pointer",
-                }}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13, color: COLORS.text }}>
-                  <Layers size={14} /> {folder} <span style={{ color: COLORS.textMuted, fontWeight: 400 }}>({items.length})</span>
-                </span>
-                <ChevronLeft size={14} color={COLORS.textMuted} style={{ transform: isOpen ? "rotate(90deg)" : "rotate(-90deg)" }} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {TEMPLATE_PROGRAMS.map((t) => (
+          <Card key={t.id}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+              <div>
+                <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 15 }}>{t.name}</div>
+                <div style={{ fontSize: 11, color: COLORS.accent, marginTop: 2 }}>{t.level} · {t.days.length} days/week</div>
+                <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, lineHeight: 1.5 }}>{t.description}</div>
+              </div>
+              <button onClick={() => setExpandedId(expandedId === t.id ? null : t.id)} style={{ background: "none", border: `1px solid ${COLORS.border}`, borderRadius: 8, color: COLORS.textMuted, cursor: "pointer", padding: "6px 10px", fontSize: 11, flexShrink: 0 }}>
+                {expandedId === t.id ? "Hide" : "Preview"}
               </button>
-              {isOpen && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10, paddingLeft: 10, borderLeft: `2px solid ${COLORS.border}` }}>
-                  {items.map((t) => renderTemplateCard(t))}
-                </div>
+            </div>
+
+            {expandedId === t.id && (
+              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+                {t.days.map((day, i) => (
+                  <div key={i} style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>{day.name}</div>
+                    {day.exercises.map((ex, j) => (
+                      <div key={j} style={{ fontSize: 11, color: COLORS.textMuted, display: "flex", justifyContent: "space-between", padding: "2px 0" }}>
+                        <span>{ex.exerciseName}</span>
+                        <span>{ex.sets} × {ex.reps}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", flexWrap: "wrap" }}>
+              <select
+                style={{ ...inputStyle, maxWidth: 190 }}
+                value={assignTarget[t.id] || ""}
+                onChange={(e) => setAssignTarget({ ...assignTarget, [t.id]: e.target.value })}
+              >
+                <option value="">Choose a client…</option>
+                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <input
+                type="number"
+                min="1"
+                placeholder="Weeks"
+                title="How many weeks this program runs before the next scheduled one can start (leave blank to run indefinitely)"
+                style={{ ...inputStyle, width: 80 }}
+                value={weeksTarget[t.id] || ""}
+                onChange={(e) => setWeeksTarget({ ...weeksTarget, [t.id]: e.target.value })}
+              />
+              {confirming === t.id ? (
+                <>
+                  <span style={{ fontSize: 11, color: COLORS.danger }}>Replace their current program?</span>
+                  <Btn style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => assignNow(t)}>Yes, start now</Btn>
+                  <Btn variant="ghost" style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => setConfirming(null)}>Cancel</Btn>
+                </>
+              ) : (
+                <>
+                  <Btn
+                    style={{ padding: "8px 12px", fontSize: 12 }}
+                    disabled={!assignTarget[t.id]}
+                    onClick={() => setConfirming(t.id)}
+                  >
+                    Start now
+                  </Btn>
+                  <Btn
+                    variant="subtle"
+                    style={{ padding: "8px 12px", fontSize: 12 }}
+                    disabled={!assignTarget[t.id]}
+                    onClick={() => addToSchedule(t)}
+                  >
+                    Add to schedule
+                  </Btn>
+                </>
               )}
             </div>
-          );
-        })}
+            {status[t.id] && <div style={{ fontSize: 11, color: status[t.id].startsWith("Started") || status[t.id].startsWith("Scheduled") ? COLORS.lime : COLORS.danger, marginTop: 8 }}>{status[t.id]}</div>}
+          </Card>
+        ))}
       </div>
-    </div>
-  );
-}
-function BootCampLogForm({ clientId, day, exercises, onSaved }) {
-  const [loading, setLoading] = useState(true);
-  const [entries, setEntries] = useState([]);
-  const [logs, setLogs] = useState([]);
-
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      const data = await sGet(`client:${clientId}`, { bootcampLogs: [] });
-      const allLogs = data.bootcampLogs || [];
-      const existing = allLogs.find((l) => l.date === todayISO() && l.dayId === day.id);
-      setLogs(allLogs);
-      setEntries(existing?.entries || []);
-      setLoading(false);
-    })();
-  }, [clientId, day.id]);
-
-  const getSetsFor = (dayExId, defaultSets) => {
-    const found = entries.find((e) => e.dayExId === dayExId);
-    if (found) return found.sets;
-    return Array.from({ length: Number(defaultSets) || 1 }, () => ({ reps: "", weight: "" }));
-  };
-
-  const updateSet = (dayExId, exerciseId, defaultSets, setIdx, field, value) => {
-    const current = getSetsFor(dayExId, defaultSets);
-    const nextSets = autofillSets(current, setIdx, field, value);
-    const others = entries.filter((e) => e.dayExId !== dayExId);
-    setEntries([...others, { dayExId, exerciseId, sets: nextSets }]);
-  };
-
-  const save = async () => {
-    const data = await sGet(`client:${clientId}`, { bootcampLogs: [] });
-    const nextLogs = (data.bootcampLogs || []).filter((l) => !(l.date === todayISO() && l.dayId === day.id));
-    nextLogs.push({ date: todayISO(), dayId: day.id, dayName: day.name, entries, loggedBy: "trainer" });
-    await sSet(`client:${clientId}`, { ...data, bootcampLogs: nextLogs });
-    onSaved?.();
-  };
-
-  if (loading) return <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8 }}>Loading…</div>;
-
-  return (
-    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8, background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-      {day.exercises.map((ex) => {
-        const exDef = exercises.find((e) => e.id === ex.exerciseId);
-        const sets = getSetsFor(ex.id, ex.sets);
-        const last = findLastSets(logs, ex.exerciseId, todayISO(), day.id);
-        return (
-          <div key={ex.id}>
-            <div style={{ fontSize: 11, fontWeight: 600 }}>{exDef?.name || "Exercise"} <span style={{ color: COLORS.textMuted, fontWeight: 400 }}>— {ex.sets} × {ex.reps}</span></div>
-            {last && (
-              <div style={{ fontSize: 10, color: COLORS.accent, marginTop: 2 }}>
-                Last time ({fmtDate(last.date)}): {formatSets(last.sets)}
-              </div>
-            )}
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
-              {sets.map((s, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ fontSize: 10, color: COLORS.textMuted, width: 36 }}>Set {i + 1}</span>
-                  <input placeholder="reps" style={{ ...inputStyle, width: 60, fontSize: 11 }} value={s.reps} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "reps", e.target.value)} />
-                  <input placeholder="lbs" style={{ ...inputStyle, width: 60, fontSize: 11 }} value={s.weight} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "weight", e.target.value)} />
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-      <Btn onClick={save} style={{ padding: "8px 12px", fontSize: 12 }}><Check size={14} /> Save</Btn>
-    </div>
-  );
-}
-
-function BootCampAdminTab({ clients, exercises }) {
-  const [customTemplates, setCustomTemplates] = useState([]);
-  const [globalProgram, setGlobalProgram] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [dayIdx, setDayIdx] = useState(0);
-  const [selectedTemplateId, setSelectedTemplateId] = useState("");
-  const [weeks, setWeeks] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [status, setStatus] = useState(null);
-  const [roster, setRoster] = useState(null); // clientId -> boolean logged today
-  const [loggingFor, setLoggingFor] = useState(null); // clientId currently showing the log-for-them form
-
-  const bootCampClients = clients.filter((c) => c.bootCamp);
-
-  const load = async () => {
-    setLoading(true);
-    const [ct, gp] = await Promise.all([
-      sGet("app:customTemplates", []),
-      sGet("app:bootcampProgram", null),
-    ]);
-    setCustomTemplates(ct);
-    setGlobalProgram(gp);
-    setLoading(false);
-  };
-
-  useEffect(() => { load(); }, []);
-
-  const allTemplates = [...customTemplates.map((t) => ({ ...t, custom: true })), ...TEMPLATE_PROGRAMS];
-
-  const days = globalProgram?.days || [];
-  const todayFullName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()];
-
-  useEffect(() => {
-    if (days.length === 0) return;
-    const idx = days.findIndex((d) => d.name.startsWith(todayFullName));
-    setDayIdx(idx >= 0 ? idx : 0);
-  }, [globalProgram]);
-
-  useEffect(() => {
-    loadRoster();
-  }, [dayIdx, globalProgram, bootCampClients.length]);
-
-  const loadRoster = async () => {
-    if (!globalProgram || bootCampClients.length === 0) { setRoster(null); return; }
-    const day = days[dayIdx];
-    if (!day) { setRoster(null); return; }
-    const entries = await Promise.all(bootCampClients.map(async (c) => {
-      const data = await sGet(`client:${c.id}`, { bootcampLogs: [] });
-      const logged = (data.bootcampLogs || []).some((l) => l.date === todayISO() && l.dayId === day.id);
-      return [c.id, logged];
-    }));
-    setRoster(Object.fromEntries(entries));
-  };
-
-  const day = days[dayIdx];
-
-  const doAssign = async () => {
-    const template = allTemplates.find((t) => t.id === selectedTemplateId);
-    if (!template) return;
-    const weeksNum = Number(weeks) || null;
-    const { count, missing } = await broadcastBootCampProgram(template, weeksNum, clients, exercises);
-    setConfirming(false);
-    if (count === 0) {
-      setStatus("No Boot Camp members yet — check \"Boot Camp member\" for clients in the Clients tab.");
-    } else {
-      setStatus(missing.length
-        ? `Assigned "${template.name}" to ${count} Boot Camp client${count === 1 ? "" : "s"} — couldn't find: ${missing.join(", ")}`
-        : `Assigned "${template.name}" to ${count} Boot Camp client${count === 1 ? "" : "s"}`);
-    }
-    await load();
-    setTimeout(() => setStatus(null), 6000);
-  };
-
-  if (loading) return <div style={{ color: COLORS.textMuted, fontSize: 13 }}>Loading…</div>;
-
-  return (
-    <div>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 16, marginBottom: 4 }}>Boot Camp</div>
-      <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>
-        {bootCampClients.length} member{bootCampClients.length === 1 ? "" : "s"}{globalProgram?.name ? ` · Currently on "${globalProgram.name}"` : ""}
-      </div>
-
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, marginBottom: 10 }}>What's on today</div>
-        {days.length === 0 ? (
-          <div style={{ fontSize: 13, color: COLORS.textMuted }}>No Boot Camp program assigned yet — pick one below.</div>
-        ) : (
-          <>
-            <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-              {days.map((d, i) => (
-                <button
-                  key={d.id}
-                  onClick={() => setDayIdx(i)}
-                  style={{
-                    padding: "6px 10px", borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: "pointer",
-                    border: `1px solid ${i === dayIdx ? COLORS.accent : COLORS.border}`,
-                    background: i === dayIdx ? COLORS.accentDim : COLORS.surfaceAlt,
-                    color: i === dayIdx ? COLORS.accent : COLORS.text,
-                  }}
-                >
-                  {d.name}
-                </button>
-              ))}
-            </div>
-            {day && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {day.exercises.map((ex) => {
-                  const exDef = exercises.find((e) => e.id === ex.exerciseId);
-                  return (
-                    <div key={ex.id} style={{ fontSize: 12, color: COLORS.textMuted, display: "flex", justifyContent: "space-between", padding: "2px 0" }}>
-                      <span>{exDef?.name || "Exercise"}</span>
-                      <span>{ex.sets} × {ex.reps}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </>
-        )}
-      </Card>
-
-      {day && roster && bootCampClients.length > 0 && (
-        <Card style={{ marginBottom: 16 }}>
-          <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, marginBottom: 10 }}>Logged today — {day.name}</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {bootCampClients.map((c) => (
-              <div key={c.id}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12 }}>
-                  <span>{c.name}</span>
-                  {roster[c.id] ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span style={{ color: COLORS.lime, display: "flex", alignItems: "center", gap: 4 }}><Check size={13} /> Logged</span>
-                      <button
-                        onClick={() => setLoggingFor(loggingFor === c.id ? null : c.id)}
-                        style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 11, fontWeight: 600, cursor: "pointer", padding: 0 }}
-                      >
-                        {loggingFor === c.id ? "Cancel" : "Edit"}
-                      </button>
-                    </div>
-                  ) : (
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span style={{ color: COLORS.textMuted }}>Not yet</span>
-                      <button
-                        onClick={() => setLoggingFor(loggingFor === c.id ? null : c.id)}
-                        style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 11, fontWeight: 600, cursor: "pointer", padding: 0 }}
-                      >
-                        {loggingFor === c.id ? "Cancel" : "Log for them"}
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {loggingFor === c.id && (
-                  <BootCampLogForm
-                    clientId={c.id}
-                    day={day}
-                    exercises={exercises}
-                    onSaved={() => { setLoggingFor(null); loadRoster(); }}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      <Card>
-        <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, marginBottom: 10 }}>Assign a program to the group</div>
-        {bootCampClients.length === 0 && (
-          <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 10 }}>No Boot Camp members yet — check "Boot Camp member" for clients in the Clients tab.</div>
-        )}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <select style={{ ...inputStyle, maxWidth: 260 }} value={selectedTemplateId} onChange={(e) => setSelectedTemplateId(e.target.value)}>
-            <option value="">Choose a template…</option>
-            {allTemplates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-          <input
-            type="number"
-            min="1"
-            placeholder="Weeks"
-            title="How many weeks this runs before you assign the next one (optional)"
-            style={{ ...inputStyle, width: 80 }}
-            value={weeks}
-            onChange={(e) => setWeeks(e.target.value)}
-          />
-          {confirming ? (
-            <>
-              <span style={{ fontSize: 11, color: COLORS.danger }}>Replace the group's current program?</span>
-              <Btn style={{ padding: "8px 12px", fontSize: 12 }} onClick={doAssign}>Yes, assign</Btn>
-              <Btn variant="ghost" style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => setConfirming(false)}>Cancel</Btn>
-            </>
-          ) : (
-            <Btn style={{ padding: "8px 12px", fontSize: 12 }} disabled={!selectedTemplateId} onClick={() => setConfirming(true)}>
-              Assign to Boot Camp group
-            </Btn>
-          )}
-        </div>
-        {status && <div style={{ fontSize: 11, color: status.startsWith("Assigned") ? COLORS.lime : COLORS.danger, marginTop: 10 }}>{status}</div>}
-      </Card>
     </div>
   );
 }
@@ -3904,7 +3154,7 @@ function MobilityTab({ clients }) {
 
   return (
     <div>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 16, marginBottom: 6 }}>Mobility & flexibility routines</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 16, marginBottom: 6 }}>Mobility & flexibility routines</div>
       <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>
         These stack alongside a client's regular program — assigning one adds it to their Mobility tab without touching their workouts.
       </div>
@@ -3917,7 +3167,7 @@ function MobilityTab({ clients }) {
         <>
           {assigned.length > 0 && (
             <Card style={{ marginBottom: 16 }}>
-              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Currently assigned</div>
+              <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Currently assigned</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {assigned.map((r) => (
                   <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: COLORS.surfaceAlt, borderRadius: 8, padding: "8px 10px" }}>
@@ -3941,7 +3191,7 @@ function MobilityTab({ clients }) {
                 <Card key={r.id}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 15 }}>{r.name}</div>
+                      <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 15 }}>{r.name}</div>
                       <div style={{ fontSize: 11, color: COLORS.accent, marginTop: 2 }}>{r.targetArea}</div>
                       <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, lineHeight: 1.5 }}>{r.description}</div>
                     </div>
@@ -4014,7 +3264,7 @@ function NutritionTargetsTab({ clients }) {
 
       {loading ? <div style={{ color: COLORS.textMuted }}>Loading…</div> : (
         <Card>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 14 }}>Daily targets</div>
+          <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 14 }}>Daily targets</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 12 }}>
             <Field label="Calories">
               <input type="number" style={inputStyle} value={targets.calories} onChange={(e) => setTargets({ ...targets, calories: e.target.value })} />
@@ -4091,7 +3341,7 @@ function ProgramsTab({ clients, exercises }) {
           {program.days.map((day) => (
             <Card key={day.id}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
-                <input style={{ ...inputStyle, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", maxWidth: 200 }} value={day.name} onChange={(e) => renameDay(day.id, e.target.value)} />
+                <input style={{ ...inputStyle, fontWeight: 600, fontFamily: "'Archivo', sans-serif", maxWidth: 200 }} value={day.name} onChange={(e) => renameDay(day.id, e.target.value)} />
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <select style={{ ...inputStyle, width: 130 }} value={day.dayOfWeek || ""} onChange={(e) => setDayOfWeek(day.id, e.target.value)}>
                     <option value="">No fixed day</option>
@@ -4181,7 +3431,7 @@ function MessagesTab({ clients }) {
         >
           <ChevronLeft size={16} /> All messages
         </button>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 14 }}>{client?.name}</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 14 }}>{client?.name}</div>
         <MessageThread clientId={selectedClientId} />
       </div>
     );
@@ -4189,7 +3439,7 @@ function MessagesTab({ clients }) {
 
   return (
     <div>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 16, marginBottom: 16 }}>Messages</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 16, marginBottom: 16 }}>Messages</div>
       {loadingPreviews ? (
         <div style={{ color: COLORS.textMuted, fontSize: 13 }}>Loading…</div>
       ) : (
@@ -4207,7 +3457,7 @@ function MessagesTab({ clients }) {
               <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
                 {p.unread && <div style={{ width: 9, height: 9, borderRadius: 999, background: COLORS.accent, flexShrink: 0 }} />}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: p.unread ? 700 : 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>{p.name}</div>
+                  <div style={{ fontWeight: p.unread ? 700 : 600, fontFamily: "'Archivo', sans-serif", fontSize: 14 }}>{p.name}</div>
                   <div style={{ fontSize: 12, color: p.unread ? COLORS.text : COLORS.textMuted, fontWeight: p.unread ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 3 }}>
                     {p.lastPreview ? `${p.lastFrom === "trainer" ? "You: " : ""}${p.lastPreview}` : "No messages yet"}
                   </div>
@@ -4349,361 +3599,6 @@ function MessageThread({ clientId }) {
 }
 
 // ============================================================
-// ============================================================
-// Learn / Blog: articles for clients, editor for the trainer.
-// Posts live in Firestore under the key "app:blogPosts". Until the trainer
-// saves a change, the starter articles from blogPosts.js are shown.
-const BLOG_KEY = "app:blogPosts";
-const BLOG_READ_KEY = "xcel_blog_read";
-const NEW_BADGE_DAYS = 14;
-
-function loadBlogReadIds() {
-  try { return JSON.parse(localStorage.getItem(BLOG_READ_KEY) || "[]"); } catch { return []; }
-}
-function saveBlogReadIds(ids) {
-  try { localStorage.setItem(BLOG_READ_KEY, JSON.stringify(ids)); } catch { /* storage unavailable */ }
-}
-function estimateReadMin(text) {
-  const words = (text || "").trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
-}
-
-async function notifyAllClients(title, body) {
-  try {
-    const list = await sGet("app:clients", []);
-    const subs = await Promise.all(
-      list.map(async (c) => {
-        const d = await sGet(`client:${c.id}`, {});
-        return d.pushSubscription;
-      })
-    );
-    await sendPush(subs, title, body);
-  } catch (e) {
-    console.error("Blog notification error:", e);
-  }
-}
-
-function renderBlogInline(text, keyPrefix) {
-  const parts = [];
-  const re = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
-  let last = 0;
-  let i = 0;
-  let m;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) parts.push(text.slice(last, m.index));
-    const tok = m[0];
-    if (tok.startsWith("**")) {
-      parts.push(<strong key={`${keyPrefix}-${i++}`} style={{ color: COLORS.text, fontWeight: 600 }}>{tok.slice(2, -2)}</strong>);
-    } else {
-      parts.push(<em key={`${keyPrefix}-${i++}`}>{tok.slice(1, -1)}</em>);
-    }
-    last = m.index + tok.length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts;
-}
-
-function BlogBody({ body }) {
-  const blocks = (body || "").replace(/\r/g, "").split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
-  const textStyle = { fontSize: 15, lineHeight: 1.65, color: "#FFFFFF" };
-  return (
-    <div>
-      {blocks.map((block, bi) => {
-        const key = `blk${bi}`;
-        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-        if (/^##\s+/.test(block)) {
-          return <h3 key={key} style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, margin: "24px 0 8px" }}>{block.replace(/^##\s+/, "")}</h3>;
-        }
-        if (/^\*\*[^*]+\*\*$/.test(block)) {
-          return <div key={key} style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, margin: "22px 0 6px" }}>{block.slice(2, -2)}</div>;
-        }
-        if (lines.every((l) => /^[-•]\s+/.test(l))) {
-          return (
-            <ul key={key} style={{ ...textStyle, margin: "0 0 14px", paddingLeft: 22 }}>
-              {lines.map((l, li) => <li key={li} style={{ marginBottom: 6 }}>{renderBlogInline(l.replace(/^[-•]\s+/, ""), `${key}-${li}`)}</li>)}
-            </ul>
-          );
-        }
-        if (lines.every((l) => /^\d+\.\s+/.test(l))) {
-          return (
-            <ol key={key} style={{ ...textStyle, margin: "0 0 14px", paddingLeft: 22 }}>
-              {lines.map((l, li) => <li key={li} style={{ marginBottom: 6 }}>{renderBlogInline(l.replace(/^\d+\.\s+/, ""), `${key}-${li}`)}</li>)}
-            </ol>
-          );
-        }
-        if (/^\*[^*]+\*$/.test(block)) {
-          return <div key={key} style={{ fontSize: 12, lineHeight: 1.5, color: COLORS.textMuted, fontStyle: "italic", borderTop: `1px solid ${COLORS.border}`, paddingTop: 14, marginTop: 24 }}>{block.slice(1, -1)}</div>;
-        }
-        return <p key={key} style={{ ...textStyle, margin: "0 0 14px" }}>{renderBlogInline(lines.join(" "), key)}</p>;
-      })}
-    </div>
-  );
-}
-
-function BlogChip({ children }) {
-  return (
-    <span style={{ display: "inline-block", background: COLORS.accentDim, color: COLORS.accent, fontSize: 11, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", padding: "3px 9px", borderRadius: 999 }}>
-      {children}
-    </span>
-  );
-}
-
-function BlogEditor({ initial, saving, onSave, onCancel }) {
-  const isNew = !initial?.id;
-  const [title, setTitle] = useState(initial?.title || "");
-  const [category, setCategory] = useState(initial?.category || BLOG_CATEGORIES[0]);
-  const [excerpt, setExcerpt] = useState(initial?.excerpt || "");
-  const [body, setBody] = useState(initial?.body || "");
-  const [notify, setNotify] = useState(true);
-  const categories = BLOG_CATEGORIES.includes(category) ? BLOG_CATEGORIES : [category, ...BLOG_CATEGORIES];
-  const canSave = title.trim() && body.trim() && !saving;
-
-  return (
-    <Card>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 }}>{isNew ? "New article" : "Edit article"}</div>
-        <button onClick={onCancel} style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer" }}><X size={18} /></button>
-      </div>
-      <Field label="Title">
-        <input style={inputStyle} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. How Much Water Should You Drink?" />
-      </Field>
-      <Field label="Category">
-        <select style={inputStyle} value={category} onChange={(e) => setCategory(e.target.value)}>
-          {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-      </Field>
-      <Field label="Short summary (shown on the article card)">
-        <textarea style={{ ...inputStyle, minHeight: 60, resize: "vertical" }} maxLength={200} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One or two sentences that make people want to read it." />
-      </Field>
-      <Field label="Article">
-        <textarea style={{ ...inputStyle, minHeight: 280, resize: "vertical", lineHeight: 1.5 }} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your article here." />
-      </Field>
-      <div style={{ fontSize: 11, color: COLORS.textMuted, lineHeight: 1.5, marginTop: -6, marginBottom: 14 }}>
-        Leave a blank line between paragraphs. Start a line with "- " for bullets or "1. " for a numbered list. Put **double stars** around bold text. A line with only **bold text** becomes a subheading.
-      </div>
-      {isNew && (
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, marginBottom: 16, cursor: "pointer" }}>
-          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-          Send a push notification to clients
-        </label>
-      )}
-      <div style={{ display: "flex", gap: 8 }}>
-        <Btn disabled={!canSave} onClick={() => onSave({ ...(initial || {}), title: title.trim(), category, excerpt: excerpt.trim(), body: body.trim() }, notify)}>
-          {saving ? "Saving…" : isNew ? "Publish article" : "Save changes"}
-        </Btn>
-        <Btn variant="ghost" onClick={onCancel}>Cancel</Btn>
-      </div>
-    </Card>
-  );
-}
-
-function BlogTab({ isTrainer, onOpenMessages }) {
-  const [posts, setPosts] = useState(null);
-  const [filter, setFilter] = useState("All");
-  const [openId, setOpenId] = useState(null);
-  const [editing, setEditing] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [readIds, setReadIds] = useState(loadBlogReadIds);
-
-  useEffect(() => {
-    (async () => {
-      const stored = await sGet(BLOG_KEY, null);
-      setPosts(Array.isArray(stored) ? stored : DEFAULT_BLOG_POSTS);
-    })();
-  }, []);
-
-  // Re-read the latest list before every write so nothing gets overwritten.
-  const persist = async (mutate) => {
-    const current = await sGet(BLOG_KEY, null);
-    const base = Array.isArray(current) ? current : DEFAULT_BLOG_POSTS;
-    const next = mutate(base);
-    const ok = await sSet(BLOG_KEY, next);
-    if (ok) setPosts(next);
-    return ok;
-  };
-
-  const savePost = async (form, notify) => {
-    setSaving(true);
-    const isNew = !form.id;
-    const post = { ...form, id: form.id || uid(), date: form.date || new Date().toISOString() };
-    const ok = await persist((list) => (isNew ? [post, ...list] : list.map((p) => (p.id === post.id ? post : p))));
-    setSaving(false);
-    if (!ok) {
-      alert("Couldn't save the article. Check your connection and try again.");
-      return;
-    }
-    setEditing(null);
-    if (isNew && notify) {
-      notifyAllClients(`New article: ${post.title}`, post.excerpt || "Tap to read it in the Learn tab.");
-    }
-  };
-
-  const deletePost = async (id) => {
-    if (!window.confirm("Delete this article? This can't be undone.")) return;
-    const ok = await persist((list) => list.filter((p) => p.id !== id));
-    if (!ok) alert("Couldn't delete the article. Try again.");
-    else setOpenId(null);
-  };
-
-  const openPost = (id) => {
-    setOpenId(id);
-    if (!readIds.includes(id)) {
-      const next = [...readIds, id];
-      setReadIds(next);
-      saveBlogReadIds(next);
-    }
-  };
-
-  if (posts === null) return <div style={{ color: COLORS.textMuted, fontSize: 13 }}>Loading…</div>;
-
-  if (editing) {
-    return <BlogEditor initial={editing === "new" ? null : editing} saving={saving} onSave={savePost} onCancel={() => setEditing(null)} />;
-  }
-
-  const sorted = [...posts].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  const current = openId ? posts.find((p) => p.id === openId) : null;
-
-  if (current) {
-    return (
-      <div style={{ maxWidth: 640, margin: "0 auto" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <button onClick={() => setOpenId(null)} style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, fontSize: 13, padding: 0 }}>
-            <ChevronLeft size={16} /> All articles
-          </button>
-          {isTrainer && (
-            <div style={{ display: "flex", gap: 14 }}>
-              <button onClick={() => setEditing(current)} title="Edit" style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer" }}><Edit3 size={16} /></button>
-              <button onClick={() => deletePost(current.id)} title="Delete" style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer" }}><Trash2 size={16} /></button>
-            </div>
-          )}
-        </div>
-        <BlogChip>{current.category}</BlogChip>
-        <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 26, lineHeight: 1.2, margin: "12px 0 6px" }}>{current.title}</h1>
-        <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 22 }}>{estimateReadMin(current.body)} min read</div>
-        <BlogBody body={current.body} />
-        {!isTrainer && onOpenMessages && (
-          <Card style={{ marginTop: 24 }}>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 4 }}>Have a question about this?</div>
-            <div style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 12 }}>Send me a message and I'll help you apply it to your training.</div>
-            <Btn onClick={onOpenMessages}><MessageCircle size={15} /> Message your trainer</Btn>
-          </Card>
-        )}
-      </div>
-    );
-  }
-
-  const categories = ["All", ...Array.from(new Set(sorted.map((p) => p.category).filter(Boolean)))];
-  const visible = filter === "All" ? sorted : sorted.filter((p) => p.category === filter);
-
-  return (
-    <div style={{ maxWidth: 640, margin: "0 auto" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 10 }}>
-        <div>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20 }}>{isTrainer ? "Blog" : "Learn"}</div>
-          <div style={{ fontSize: 12, color: COLORS.textMuted }}>Health and fitness articles from your trainer</div>
-        </div>
-        {isTrainer && <Btn onClick={() => setEditing("new")}><Plus size={15} /> New article</Btn>}
-      </div>
-
-      {categories.length > 2 && (
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 12 }}>
-          {categories.map((c) => (
-            <button
-              key={c}
-              onClick={() => setFilter(c)}
-              style={{
-                background: filter === c ? COLORS.accent : COLORS.surfaceAlt,
-                color: filter === c ? "#fff" : COLORS.textMuted,
-                border: "none",
-                borderRadius: 999,
-                padding: "7px 14px",
-                fontSize: 12,
-                fontWeight: 600,
-                fontFamily: "'Space Grotesk', sans-serif",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {visible.length === 0 ? (
-        <div style={{ color: COLORS.textMuted, fontSize: 13, textAlign: "center", padding: 20 }}>
-          {isTrainer ? "No articles yet. Tap New article to write your first one." : "No articles yet. Check back soon."}
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {visible.map((p) => {
-            const fresh = !readIds.includes(p.id) && Date.now() - new Date(p.date).getTime() < NEW_BADGE_DAYS * 86400000;
-            return (
-              <Card key={p.id} onClick={() => openPost(p.id)} style={{ cursor: "pointer" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <BlogChip>{p.category}</BlogChip>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    {fresh && <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.lime, fontFamily: "'Space Grotesk', sans-serif" }}>New</span>}
-                    {isTrainer && (
-                      <>
-                        <button onClick={(e) => { e.stopPropagation(); setEditing(p); }} title="Edit" style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer", padding: 0 }}><Edit3 size={14} /></button>
-                        <button onClick={(e) => { e.stopPropagation(); deletePost(p.id); }} title="Delete" style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer", padding: 0 }}><Trash2 size={14} /></button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 17, lineHeight: 1.25, marginTop: 10 }}>{p.title}</div>
-                {p.excerpt && <div style={{ fontSize: 13, color: COLORS.textMuted, lineHeight: 1.5, marginTop: 6 }}>{p.excerpt}</div>}
-                <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 10 }}>{estimateReadMin(p.body)} min read</div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Comments under a community wall post.
-function CommentThread({ post, isTrainer, clientId, open, onToggle, draft, onDraft, busy, onSend, onRemove }) {
-  const comments = post.comments || [];
-  const label = comments.length === 0 ? "Comment" : `${comments.length} comment${comments.length === 1 ? "" : "s"}`;
-  return (
-    <div style={{ marginTop: 10, borderTop: `1px solid ${COLORS.border}`, paddingTop: 8 }}>
-      <button onClick={onToggle} style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", gap: 6, padding: 0 }}>
-        <MessageCircle size={14} /> {label}
-      </button>
-      {open && (
-        <div style={{ marginTop: 10 }}>
-          {comments.map((c) => (
-            <div key={c.id} style={{ marginBottom: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", color: c.authorType === "trainer" ? COLORS.accent : COLORS.text }}>{c.authorName}</span>
-                {(isTrainer || (clientId && c.authorId === clientId)) && (
-                  <button onClick={() => onRemove(c.id)} title="Delete comment" style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer", padding: 0 }}><Trash2 size={12} /></button>
-                )}
-              </div>
-              <div style={{ fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>{c.text}</div>
-              <div style={{ fontSize: 10, color: COLORS.textMuted, marginTop: 2 }}>{new Date(c.date).toLocaleString()}</div>
-            </div>
-          ))}
-          <div style={{ display: "flex", gap: 8 }}>
-            <input
-              style={{ ...inputStyle, fontSize: 13, padding: "8px 10px" }}
-              placeholder="Write a comment…"
-              maxLength={500}
-              value={draft}
-              onChange={(e) => onDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") onSend(); }}
-            />
-            <Btn style={{ padding: "8px 12px" }} disabled={busy || !draft.trim()} onClick={onSend}><Send size={14} /></Btn>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function CommunityBoard({ isTrainer, authorName, clients, clientId }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -4715,9 +3610,6 @@ function CommunityBoard({ isTrainer, authorName, clients, clientId }) {
   const [photoError, setPhotoError] = useState("");
   const [viewing, setViewing] = useState(null);
   const photoInputRef = useRef(null);
-  const [openComments, setOpenComments] = useState({});
-  const [commentDrafts, setCommentDrafts] = useState({});
-  const [commentBusy, setCommentBusy] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -4770,10 +3662,8 @@ function CommunityBoard({ isTrainer, authorName, clients, clientId }) {
     const list = await sGet("app:communityPosts", []);
     const newPost = {
       id: uid(),
-      authorId: isTrainer ? "trainer" : clientId,
       authorName: isTrainer ? "Your trainer" : authorName,
       authorType: isTrainer ? "trainer" : "client",
-      comments: [],
       text: text.trim(),
       photoUrl: photoUrl || null,
       photoFileId: photoFileId || null,
@@ -4799,64 +3689,6 @@ function CommunityBoard({ isTrainer, authorName, clients, clientId }) {
     await sSet("app:communityPosts", next);
     setPosts(next.sort((a, b) => b.date.localeCompare(a.date)));
     deleteImageKitFile(target?.photoFileId);
-  };
-
-  const notifyAboutComment = async (post, comment) => {
-    try {
-      const clientsList = await sGet("app:clients", []);
-      const snippet = comment.text.slice(0, 100);
-      // Tell the person who wrote the post (unless they wrote the comment).
-      if (post.authorType === "client") {
-        const author = clientsList.find((c) => c.id === post.authorId) || clientsList.find((c) => c.name === post.authorName);
-        if (author && author.id !== clientId) {
-          const d = await sGet(`client:${author.id}`, {});
-          if (d.pushSubscription) await sendPush([d.pushSubscription], `${comment.authorName} commented on your post`, snippet);
-        }
-      }
-      // Tell the trainer about any client comment.
-      if (!isTrainer) {
-        const trainerSub = await sGet("app:trainerPushSubscription", null);
-        if (trainerSub) {
-          const where = post.authorType === "trainer" ? "your announcement" : `${post.authorName}'s post`;
-          await sendPush([trainerSub], `${comment.authorName} commented on ${where}`, snippet);
-        }
-      }
-    } catch (e) {
-      console.error("Comment notification error:", e);
-    }
-  };
-
-  const addComment = async (post) => {
-    const draft = (commentDrafts[post.id] || "").trim();
-    if (!draft) return;
-    setCommentBusy(post.id);
-    const comment = {
-      id: uid(),
-      authorId: isTrainer ? "trainer" : clientId,
-      authorName: isTrainer ? "Your trainer" : authorName,
-      authorType: isTrainer ? "trainer" : "client",
-      text: draft.slice(0, 500),
-      date: new Date().toISOString(),
-    };
-    const list = await sGet("app:communityPosts", []);
-    const next = list.map((p) => (p.id === post.id ? { ...p, comments: [...(p.comments || []), comment] } : p));
-    const ok = await sSet("app:communityPosts", next);
-    if (ok) {
-      setPosts([...next].sort((a, b) => b.date.localeCompare(a.date)));
-      setCommentDrafts((d) => ({ ...d, [post.id]: "" }));
-      notifyAboutComment(post, comment);
-    } else {
-      alert("Couldn't post your comment. Check your connection and try again.");
-    }
-    setCommentBusy(null);
-  };
-
-  const removeComment = async (postId, commentId) => {
-    const list = await sGet("app:communityPosts", []);
-    const next = list.map((p) => (p.id === postId ? { ...p, comments: (p.comments || []).filter((c) => c.id !== commentId) } : p));
-    if (await sSet("app:communityPosts", next)) {
-      setPosts([...next].sort((a, b) => b.date.localeCompare(a.date)));
-    }
   };
 
   const cancelPendingPhoto = () => {
@@ -4916,7 +3748,7 @@ function CommunityBoard({ isTrainer, authorName, clients, clientId }) {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   {p.authorType === "trainer" && <Megaphone size={14} color={COLORS.accent} />}
-                  <span style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 13 }}>{p.authorName}</span>
+                  <span style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 13 }}>{p.authorName}</span>
                 </div>
                 {isTrainer && (
                   <button onClick={() => removePost(p.id)} style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer" }}><Trash2 size={13} /></button>
@@ -4929,18 +3761,6 @@ function CommunityBoard({ isTrainer, authorName, clients, clientId }) {
                 </div>
               )}
               <div style={{ fontSize: 10, color: COLORS.textMuted, marginTop: 8 }}>{new Date(p.date).toLocaleString()}</div>
-              <CommentThread
-                post={p}
-                isTrainer={isTrainer}
-                clientId={clientId}
-                open={!!openComments[p.id]}
-                onToggle={() => setOpenComments((o) => ({ ...o, [p.id]: !o[p.id] }))}
-                draft={commentDrafts[p.id] || ""}
-                onDraft={(v) => setCommentDrafts((d) => ({ ...d, [p.id]: v }))}
-                busy={commentBusy === p.id}
-                onSend={() => addComment(p)}
-                onRemove={(cid) => removeComment(p.id, cid)}
-              />
             </Card>
           ))}
         </div>
@@ -5002,12 +3822,12 @@ function WaiverForm({ data, onSave }) {
           <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 60, height: 60, borderRadius: 14, overflow: "hidden", marginBottom: 12 }}>
             <img src="/logo-mark.png" alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
           </div>
-          <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 700, margin: 0 }}>Before we get started</h1>
+          <h1 style={{ fontFamily: "'Archivo', sans-serif", fontSize: 20, fontWeight: 700, margin: 0 }}>Before we get started</h1>
           <p style={{ color: COLORS.textMuted, fontSize: 13, marginTop: 6 }}>A quick health screening and waiver — required once before you can use the app.</p>
         </div>
 
         <Card style={{ marginBottom: 16 }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Physical activity readiness questions</div>
+          <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Physical activity readiness questions</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {PARQ_QUESTIONS.map((q, i) => (
               <div key={i}>
@@ -5032,14 +3852,14 @@ function WaiverForm({ data, onSave }) {
             ))}
           </div>
           {hasFlags && (
-            <div style={{ marginTop: 16, padding: 12, background: COLORS.accentDim, borderRadius: 8, fontSize: 12, color: COLORS.text, lineHeight: 1.5 }}>
+            <div style={{ marginTop: 16, padding: 12, background: COLORS.warnBg, borderRadius: 8, fontSize: 12, color: COLORS.text, lineHeight: 1.5 }}>
               Based on your answers, it's recommended you check with a doctor before starting or continuing an exercise program. Your trainer will see this so they can plan around it — you can still continue below.
             </div>
           )}
         </Card>
 
         <Card style={{ marginBottom: 16 }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Liability waiver & release</div>
+          <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Liability waiver & release</div>
           <div style={{ fontSize: 12, color: COLORS.textMuted, lineHeight: 1.6, maxHeight: 180, overflowY: "auto", padding: 10, background: COLORS.surfaceAlt, borderRadius: 8 }}>
             I acknowledge that participation in personal training sessions and fitness activities offered through Xcel Online PT involves inherent risks of injury, including but not limited to muscle strains, sprains, fractures, cardiovascular events, and in rare cases, serious injury or death. I voluntarily assume all such risks.
             <br /><br />
@@ -5099,10 +3919,10 @@ function IntakeForm({ data, onSave, onClose }) {
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}>
-      <div style={{ background: COLORS.bg, borderRadius: "16px 16px 0 0", padding: 20, width: "100%", maxWidth: 480, maxHeight: "85vh", overflowY: "auto", border: `1px solid ${COLORS.border}`, borderBottom: "none" }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}>
+      <div style={{ background: COLORS.surface, boxShadow: "0 -8px 30px rgba(16,24,40,0.18)", borderRadius: "20px 20px 0 0", padding: 20, width: "100%", maxWidth: 480, maxHeight: "85vh", overflowY: "auto", border: `1px solid ${COLORS.border}`, borderBottom: "none" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>Tell us about you</div>
+          <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 17 }}>Tell us about you</div>
           <button onClick={onClose} style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer" }}><X size={20} /></button>
         </div>
         <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 18 }}>This helps your trainer build the right program for you.</div>
@@ -5150,7 +3970,7 @@ function IntakeForm({ data, onSave, onClose }) {
           <input style={inputStyle} placeholder="Dr. Smith" value={form.physicianName} onChange={(e) => setForm({ ...form, physicianName: e.target.value })} />
         </Field>
 
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13, marginTop: 4, marginBottom: 10 }}>Emergency contact</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 13, marginTop: 4, marginBottom: 10 }}>Emergency contact</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 10 }}>
           <Field label="Contact name">
             <input style={inputStyle} value={form.emergencyContactName} onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })} />
@@ -5167,20 +3987,31 @@ function IntakeForm({ data, onSave, onClose }) {
 }
 
 function ClientApp({ client, exercises, data, onSave, onLogout }) {
-  const [tab, setTab] = useState("today");
+  const [tab, setTab] = useState("home");
+  const [moreView, setMoreView] = useState(null);
+  const [showQuick, setShowQuick] = useState(false);
   const [showIntake, setShowIntake] = useState(false);
   const [autoPromptShown, setAutoPromptShown] = useState(false);
   const tabs = [
-    { id: "today", label: "Today", icon: CalendarDays },
-    ...(client.bootCamp ? [{ id: "bootcamp", label: "Boot Camp", icon: Flame }] : []),
-    { id: "mobility", label: "Mobility", icon: Activity },
-    { id: "library", label: "Library", icon: Dumbbell },
-    { id: "nutrition", label: "Nutrition", icon: Apple },
-    { id: "progress", label: "Progress", icon: TrendingUp },
+    { id: "home", label: "Home", icon: Home },
+    { id: "calendar", label: "Calendar", icon: CalendarDays },
+    { id: "workouts", label: "Workouts", icon: Dumbbell },
+    { id: "nutrition", label: "Meals", icon: Apple },
     { id: "messages", label: "Messages", icon: MessageCircle },
-    { id: "community", label: "Community", icon: Users },
-    { id: "learn", label: "Learn", icon: BookOpen },
+    { id: "more", label: "More", icon: MoreHorizontal },
   ];
+  const moreItems = [
+    { id: "progress", label: "Progress & Stats", icon: TrendingUp },
+    { id: "library", label: "Exercise Library", icon: Search },
+    { id: "mobility", label: "Mobility", icon: Activity },
+    { id: "community", label: "Community", icon: Users },
+  ];
+  const selectTab = (id) => { setTab(id); setMoreView(null); };
+  const goTo = (id) => {
+    if (moreItems.some((m) => m.id === id)) { setTab("more"); setMoreView(id); }
+    else selectTab(id);
+  };
+  const titleFor = tab === "home" ? `Hey, ${client.name.split(" ")[0]}` : tab === "more" && moreView ? moreItems.find((m) => m.id === moreView)?.label : tabs.find((t) => t.id === tab)?.label;
 
   useEffect(() => {
     if (data.waiver && !data.intake && !autoPromptShown) {
@@ -5224,11 +4055,11 @@ function ClientApp({ client, exercises, data, onSave, onLogout }) {
   return (
     <div style={{ ...pageBase, display: "flex", flexDirection: "column", minHeight: 600 }}>
       <style>{FONT_STACK}</style>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", paddingTop: "calc(16px + env(safe-area-inset-top))", borderBottom: `1px solid ${COLORS.border}` }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", paddingTop: "calc(16px + env(safe-area-inset-top))", borderBottom: `1px solid ${COLORS.border}`, background: COLORS.surface }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <img src="/logo-mark.png" alt="" style={{ width: 34, height: 34, objectFit: "contain", borderRadius: 8 }} />
           <div>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 }}>Hey, {client.name.split(" ")[0]}</div>
+            <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 17 }}>{titleFor}</div>
             <div style={{ fontSize: 11, color: COLORS.textMuted }}>Xcel Online PT</div>
           </div>
         </div>
@@ -5247,15 +4078,17 @@ function ClientApp({ client, exercises, data, onSave, onLogout }) {
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: 20, paddingBottom: 90 }}>
-        {tab === "today" && <TodayTab data={data} exercises={exercises} onSave={onSave} clientName={client.name} />}
-        {tab === "bootcamp" && <BootCampTab data={data} exercises={exercises} onSave={onSave} clientName={client.name} />}
-        {tab === "mobility" && <ClientMobility data={data} onSave={onSave} />}
-        {tab === "library" && <ClientLibrary exercises={exercises} />}
+        {tab === "home" && <ClientHome data={data} onGoTo={goTo} />}
+        {tab === "calendar" && <ClientCalendar data={data} onGoTo={goTo} />}
+        {tab === "workouts" && <TodayTab data={data} exercises={exercises} onSave={onSave} clientName={client.name} />}
         {tab === "nutrition" && <ClientNutrition data={data} onSave={onSave} />}
-        {tab === "progress" && <ProgressTab data={data} exercises={exercises} clientId={client.id} onSave={onSave} />}
         {tab === "messages" && <ClientMessages data={data} onSave={onSave} client={client} />}
-        {tab === "community" && <CommunityBoard isTrainer={false} authorName={client.name} clientId={client.id} />}
-        {tab === "learn" && <BlogTab isTrainer={false} onOpenMessages={() => setTab("messages")} />}
+        {tab === "more" && !moreView && <MoreMenu items={moreItems} onSelect={setMoreView} />}
+        {tab === "more" && moreView && <SubViewHeader title={titleFor} onBack={() => setMoreView(null)} />}
+        {tab === "more" && moreView === "progress" && <ProgressTab data={data} exercises={exercises} clientId={client.id} onSave={onSave} />}
+        {tab === "more" && moreView === "library" && <ClientLibrary exercises={exercises} />}
+        {tab === "more" && moreView === "mobility" && <ClientMobility data={data} onSave={onSave} />}
+        {tab === "more" && moreView === "community" && <CommunityBoard isTrainer={false} authorName={client.name} clientId={client.id} />}
       </div>
 
       {showIntake && (
@@ -5266,176 +4099,37 @@ function ClientApp({ client, exercises, data, onSave, onLogout }) {
         <OnboardingPrompts pushEnabled={!!data.pushSubscription} onEnablePush={enableNotifications} storageKey="xcel_onboarding_dismissed_client" />
       )}
 
-      <div style={{ position: "sticky", bottom: 0, display: "flex", borderTop: `1px solid ${COLORS.border}`, background: COLORS.bg, paddingBottom: "env(safe-area-inset-bottom)", overflowX: "auto" }}>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            style={{
-              flex: 1,
-              minWidth: 44,
-              background: "none",
-              border: "none",
-              padding: "12px 1px",
-              color: tab === t.id ? COLORS.accent : COLORS.textMuted,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 4,
-              fontSize: 9,
-              whiteSpace: "nowrap",
-              fontFamily: "'Space Grotesk', sans-serif",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            <t.icon size={18} /> {t.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function BootCampTab({ data, exercises, onSave, clientName }) {
-  const days = data.bootcampProgram?.days || [];
-  const [dayIdx, setDayIdx] = useState(0);
-  const day = days[dayIdx];
-  const bootcampLogs = data.bootcampLogs || [];
-  const todayLog = useMemo(() => bootcampLogs.find((l) => l.date === todayISO() && l.dayId === day?.id), [bootcampLogs, day]);
-  const [entries, setEntries] = useState(() => todayLog?.entries || []);
-  const [minimized, setMinimized] = useState(() => !!todayLog);
-
-  useEffect(() => {
-    setEntries(todayLog?.entries || []);
-    setMinimized(!!todayLog);
-  }, [dayIdx, todayLog]);
-
-  const notifyTrainer = async (workoutLabel) => {
-    const trainerSub = await sGet("app:trainerPushSubscription", null);
-    if (trainerSub) sendPush([trainerSub], "Boot Camp workout logged", `${clientName} just logged: ${workoutLabel}`);
-  };
-
-  if (days.length === 0) {
-    return (
-      <Card style={{ textAlign: "center", color: COLORS.textMuted }}>
-        Your trainer hasn't assigned this week's Boot Camp workout yet. Check back soon.
-      </Card>
-    );
-  }
-
-  const getSetsFor = (dayExId, defaultSets) => {
-    const found = entries.find((e) => e.dayExId === dayExId);
-    if (found) return found.sets;
-    return Array.from({ length: Number(defaultSets) || 1 }, () => ({ reps: "", weight: "" }));
-  };
-
-  const updateSet = (dayExId, exerciseId, defaultSets, setIdx, field, value) => {
-    const current = getSetsFor(dayExId, defaultSets);
-    const nextSets = autofillSets(current, setIdx, field, value);
-    const others = entries.filter((e) => e.dayExId !== dayExId);
-    setEntries([...others, { dayExId, exerciseId, sets: nextSets }]);
-  };
-
-  const saveWorkout = async () => {
-    const logs = bootcampLogs.filter((l) => !(l.date === todayISO() && l.dayId === day.id));
-    logs.push({ date: todayISO(), dayId: day.id, dayName: day.name, entries });
-    await onSave({ ...data, bootcampLogs: logs });
-    notifyTrainer(day.name);
-    setMinimized(true);
-  };
-
-  return (
-    <div>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 19, marginBottom: 2 }}>Boot Camp</div>
-      {data.bootcampProgram?.name && (
-        <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 14 }}>{data.bootcampProgram.name}</div>
+      {tab === "home" && (
+        <button
+          onClick={() => setShowQuick(true)}
+          aria-label="Quick add"
+          style={{ position: "fixed", right: 20, bottom: "calc(86px + env(safe-area-inset-bottom))", width: 56, height: 56, borderRadius: 999, border: "none", background: COLORS.accent, color: "#fff", boxShadow: "0 8px 22px rgba(214,47,63,0.4)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 30 }}
+        >
+          <Plus size={26} />
+        </button>
       )}
 
-      <WeekCalendar
-        days={days}
-        scheduleOverrides={data.bootcampScheduleOverrides || {}}
-        dayIdx={dayIdx}
-        onSelectDay={setDayIdx}
-        onMoveDay={async (dayId, newDow) => {
-          const nextOverrides = { ...(data.bootcampScheduleOverrides || {}) };
-          if (newDow) nextOverrides[dayId] = newDow;
-          else delete nextOverrides[dayId];
-          await onSave({ ...data, bootcampScheduleOverrides: nextOverrides });
-        }}
-      />
-
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 19, marginBottom: 4 }}>{day.name}</div>
-      <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>
-        {(data.bootcampScheduleOverrides?.[day.id] || day.dayOfWeek) ? `${data.bootcampScheduleOverrides?.[day.id] || day.dayOfWeek} · ` : ""}{day.exercises.length} exercises
-      </div>
-
-      <RestTimer />
-
-      {minimized ? (
-        <Card>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, color: COLORS.lime, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>
-              <Check size={16} /> Workout saved
-            </div>
-            <button onClick={() => setMinimized(false)} style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0 }}>
-              Edit
-            </button>
+      {showQuick && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 70 }} onClick={() => setShowQuick(false)}>
+          <div style={{ background: COLORS.surface, borderRadius: "20px 20px 0 0", padding: 20, width: "100%", maxWidth: 480, paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 17, marginBottom: 12 }}>Quick add</div>
+            {[
+              { id: "workouts", label: "Log today's workout", icon: Dumbbell },
+              { id: "nutrition", label: "Log food", icon: Apple },
+              { id: "progress", label: "Log weight or add a photo", icon: TrendingUp },
+              { id: "messages", label: "Message your trainer", icon: MessageCircle },
+            ].map((q) => (
+              <div key={q.id} onClick={() => { setShowQuick(false); goTo(q.id); }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "13px 4px", borderTop: `1px solid ${COLORS.border}`, cursor: "pointer" }}>
+                <div style={{ width: 38, height: 38, borderRadius: 12, background: COLORS.accentDim, color: COLORS.accent, display: "flex", alignItems: "center", justifyContent: "center" }}><q.icon size={19} /></div>
+                <div style={{ flex: 1, fontWeight: 600, fontSize: 15 }}>{q.label}</div>
+                <ChevronRight size={17} color={COLORS.textMuted} />
+              </div>
+            ))}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            {day.exercises.map((ex) => {
-              const exDef = exercises.find((e) => e.id === ex.exerciseId);
-              const entry = entries.find((e) => e.dayExId === ex.id);
-              return (
-                <div key={ex.id} style={{ fontSize: 12, color: COLORS.textMuted, display: "flex", justifyContent: "space-between", gap: 10 }}>
-                  <span>{exDef?.name || "Exercise"}</span>
-                  <span>{entry ? formatSets(entry.sets) : "—"}</span>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      ) : (
-        <>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {day.exercises.map((ex) => {
-              const exDef = exercises.find((e) => e.id === ex.exerciseId);
-              const sets = getSetsFor(ex.id, ex.sets);
-              const last = findLastSets(bootcampLogs, ex.exerciseId, todayISO(), day.id);
-              return (
-                <Card key={ex.id}>
-                  <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>{exDef?.name || "Exercise"}</div>
-                  <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 6 }}>Target: {ex.sets} × {ex.reps}</div>
-                  {last && (
-                    <div style={{ fontSize: 11, color: COLORS.accent, marginBottom: 6 }}>
-                      Last time ({fmtDate(last.date)}): {formatSets(last.sets)}
-                    </div>
-                  )}
-                  <a
-                    href={exDef?.videoUrl && toYouTubeEmbed(exDef.videoUrl) ? exDef.videoUrl : exerciseSearchUrl(exDef?.name)}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ fontSize: 11, color: COLORS.accent, marginBottom: 10, display: "inline-block" }}
-                  >
-                    Watch example ↗
-                  </a>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    {sets.map((s, i) => (
-                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: 11, color: COLORS.textMuted, width: 42 }}>Set {i + 1}</span>
-                        <input placeholder="reps" style={{ ...inputStyle, width: 70 }} value={s.reps} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "reps", e.target.value)} />
-                        <input placeholder="lbs" style={{ ...inputStyle, width: 70 }} value={s.weight} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "weight", e.target.value)} />
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-
-          <Btn onClick={saveWorkout} style={{ width: "100%", marginTop: 16 }}><Check size={16} /> Save Boot Camp workout</Btn>
-        </>
+        </div>
       )}
+
+      <BottomNav tabs={tabs} active={tab} onSelect={selectTab} />
     </div>
   );
 }
@@ -5464,7 +4158,7 @@ function FreeformWorkoutForm({ exercises, onSave, onCancel }) {
   const addSet = (id) => setItems(items.map((it) => (it.id === id ? { ...it, sets: [...it.sets, { reps: "", weight: "" }] } : it)));
   const removeSet = (id, idx) => setItems(items.map((it) => (it.id === id ? { ...it, sets: it.sets.filter((_, i) => i !== idx) } : it)));
   const updateSet = (id, idx, field, value) =>
-    setItems(items.map((it) => (it.id === id ? { ...it, sets: autofillSets(it.sets, idx, field, value) } : it)));
+    setItems(items.map((it) => (it.id === id ? { ...it, sets: it.sets.map((s, i) => (i === idx ? { ...s, [field]: value } : s)) } : it)));
 
   const canSave = !!date && items.length > 0;
 
@@ -5481,7 +4175,7 @@ function FreeformWorkoutForm({ exercises, onSave, onCancel }) {
 
   return (
     <Card style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 12 }}>Log a workout on your own</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 12 }}>Log a workout on your own</div>
 
       <Field label="Date">
         <input type="date" style={inputStyle} value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
@@ -5510,7 +4204,7 @@ function FreeformWorkoutForm({ exercises, onSave, onCancel }) {
             return (
               <div key={it.id} style={{ border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 13 }}>{exDef?.name || "Exercise"}</div>
+                  <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 13 }}>{exDef?.name || "Exercise"}</div>
                   <button onClick={() => removeExercise(it.id)} style={{ background: "none", border: "none", color: COLORS.textMuted, cursor: "pointer" }}>
                     <X size={14} />
                   </button>
@@ -5554,7 +4248,7 @@ function FreeformHistory({ logs, exercises, onDelete }) {
   if (items.length === 0) return null;
   return (
     <div style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13, color: COLORS.textMuted, marginBottom: 8 }}>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 13, color: COLORS.textMuted, marginBottom: 8 }}>
         Your logged workouts
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -5574,124 +4268,6 @@ function FreeformHistory({ logs, exercises, onDelete }) {
           </Card>
         ))}
       </div>
-    </div>
-  );
-}
-
-function RestTimer() {
-  const [open, setOpen] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [running, setRunning] = useState(false);
-  const intervalRef = useRef(null);
-
-  const playAlert = () => {
-    try {
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) {
-        const ctx = new Ctx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.frequency.value = 880;
-        gain.gain.setValueAtTime(0.001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.5);
-      }
-    } catch (e) {
-      // best-effort only — silently ignore if audio/vibration isn't available
-    }
-  };
-
-  useEffect(() => {
-    if (!running) return;
-    intervalRef.current = setInterval(() => {
-      setSeconds((s) => {
-        if (s <= 1) {
-          clearInterval(intervalRef.current);
-          setRunning(false);
-          playAlert();
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(intervalRef.current);
-  }, [running]);
-
-  const start = (dur) => {
-    setSeconds(dur);
-    setRunning(true);
-  };
-  const stop = () => {
-    clearInterval(intervalRef.current);
-    setRunning(false);
-    setSeconds(0);
-  };
-  const addTime = (delta) => setSeconds((s) => Math.max(0, s + delta));
-
-  const mm = Math.floor(seconds / 60);
-  const ss = seconds % 60;
-  const presetBtnStyle = {
-    padding: "6px 10px",
-    borderRadius: 8,
-    fontSize: 11,
-    fontWeight: 600,
-    cursor: "pointer",
-    border: `1px solid ${COLORS.border}`,
-    background: COLORS.surfaceAlt,
-    color: COLORS.text,
-  };
-
-  // Floating so it stays on screen while the client scrolls through their
-  // sets — sits just above the bottom tab bar, no need to go back to the top.
-  const floatStyle = {
-    position: "fixed",
-    right: 12,
-    bottom: "calc(78px + env(safe-area-inset-bottom))",
-    zIndex: 40,
-    background: COLORS.surface,
-    border: `1px solid ${COLORS.accent}`,
-    borderRadius: 14,
-    padding: 8,
-    boxShadow: "0 6px 20px rgba(0,0,0,0.45)",
-    maxWidth: "calc(100vw - 24px)",
-  };
-
-  if (seconds > 0) {
-    return (
-      <div style={{ ...floatStyle, display: "flex", alignItems: "center", gap: 10, padding: "8px 12px" }}>
-        <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, color: running && seconds <= 5 ? COLORS.danger : COLORS.accent }}>
-          {mm}:{String(ss).padStart(2, "0")}
-        </span>
-        <button onClick={() => addTime(15)} style={presetBtnStyle}>+15s</button>
-        <button onClick={stop} style={presetBtnStyle}>{running ? "Cancel" : "Dismiss"}</button>
-      </div>
-    );
-  }
-
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        style={{ ...floatStyle, display: "flex", alignItems: "center", gap: 6, padding: "10px 14px", cursor: "pointer", color: COLORS.text, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13 }}
-      >
-        <Clock size={16} color={COLORS.accent} /> Rest timer
-      </button>
-    );
-  }
-
-  return (
-    <div style={{ ...floatStyle, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end" }}>
-      {[30, 45, 60, 90, 120].map((d) => (
-        <button key={d} onClick={() => { start(d); setOpen(false); }} style={presetBtnStyle}>
-          {d < 60 ? `${d}s` : `${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}`}
-        </button>
-      ))}
-      <button onClick={() => setOpen(false)} style={presetBtnStyle}>✕</button>
     </div>
   );
 }
@@ -5728,7 +4304,7 @@ function WeekCalendar({ days, scheduleOverrides, dayIdx, onSelectDay, onMoveDay 
                     border: `1px solid ${d.idx === dayIdx ? COLORS.accent : COLORS.border}`,
                     background: d.idx === dayIdx ? COLORS.accentDim : COLORS.surfaceAlt,
                     color: d.idx === dayIdx ? COLORS.accent : COLORS.text,
-                    fontSize: 10, fontWeight: 600, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif",
+                    fontSize: 10, fontWeight: 600, cursor: "pointer", fontFamily: "'Archivo', sans-serif",
                     display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", lineHeight: 1.2,
                   }}
                 >
@@ -5748,7 +4324,7 @@ function WeekCalendar({ days, scheduleOverrides, dayIdx, onSelectDay, onMoveDay 
               <button key={d.id} onClick={() => onSelectDay(d.idx)} style={{
                 padding: "8px 14px", borderRadius: 20, border: `1px solid ${d.idx === dayIdx ? COLORS.accent : COLORS.border}`,
                 background: d.idx === dayIdx ? COLORS.accentDim : "transparent", color: d.idx === dayIdx ? COLORS.accent : COLORS.textMuted,
-                fontSize: 12, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", cursor: "pointer", whiteSpace: "nowrap",
+                fontSize: 12, fontWeight: 600, fontFamily: "'Archivo', sans-serif", cursor: "pointer", whiteSpace: "nowrap",
               }}>{d.name}</button>
             ))}
           </div>
@@ -5762,9 +4338,9 @@ function WeekCalendar({ days, scheduleOverrides, dayIdx, onSelectDay, onMoveDay 
       )}
 
       {movingDayId && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 55 }} onClick={() => setMovingDayId(null)}>
-          <div style={{ background: COLORS.bg, borderRadius: "16px 16px 0 0", padding: 20, width: "100%", maxWidth: 420, border: `1px solid ${COLORS.border}`, borderBottom: "none" }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 14 }}>Move to a different day</div>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 55 }} onClick={() => setMovingDayId(null)}>
+          <div style={{ background: COLORS.surface, boxShadow: "0 -8px 30px rgba(16,24,40,0.18)", borderRadius: "20px 20px 0 0", padding: 20, width: "100%", maxWidth: 420, border: `1px solid ${COLORS.border}`, borderBottom: "none" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 14 }}>Move to a different day</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginBottom: 10 }}>
               {WEEK_DAYS.map((dow) => (
                 <Btn key={dow} variant="subtle" style={{ fontSize: 12, padding: "10px 4px" }} onClick={() => { onMoveDay(movingDayId, dow); setMovingDayId(null); }}>
@@ -5786,12 +4362,10 @@ function TodayTab({ data, exercises, onSave, clientName }) {
   const day = days[dayIdx];
   const todayLog = useMemo(() => data.logs.find((l) => l.date === todayISO() && l.dayId === day?.id), [data.logs, day]);
   const [entries, setEntries] = useState(() => todayLog?.entries || []);
-  const [minimized, setMinimized] = useState(() => !!todayLog);
   const [showFreeform, setShowFreeform] = useState(false);
 
   useEffect(() => {
     setEntries(todayLog?.entries || []);
-    setMinimized(!!todayLog);
   }, [dayIdx, todayLog]);
 
   const notifyTrainer = async (workoutLabel) => {
@@ -5812,7 +4386,6 @@ function TodayTab({ data, exercises, onSave, clientName }) {
   if (days.length === 0) {
     return (
       <div>
-        <RestTimer />
         <Card style={{ textAlign: "center", color: COLORS.textMuted, marginBottom: 16 }}>
           Your trainer hasn't assigned a program yet. Check back soon, or see a note in Messages.
         </Card>
@@ -5834,11 +4407,11 @@ function TodayTab({ data, exercises, onSave, clientName }) {
     return Array.from({ length: Number(defaultSets) || 1 }, () => ({ reps: "", weight: "" }));
   };
 
-  const updateSet = (dayExId, exerciseId, defaultSets, setIdx, field, value) => {
+  const updateSet = (dayExId, defaultSets, setIdx, field, value) => {
     const current = getSetsFor(dayExId, defaultSets);
-    const nextSets = autofillSets(current, setIdx, field, value);
+    const nextSets = current.map((s, i) => (i === setIdx ? { ...s, [field]: value } : s));
     const others = entries.filter((e) => e.dayExId !== dayExId);
-    setEntries([...others, { dayExId, exerciseId, sets: nextSets }]);
+    setEntries([...others, { dayExId, sets: nextSets }]);
   };
 
   const saveWorkout = async () => {
@@ -5846,7 +4419,6 @@ function TodayTab({ data, exercises, onSave, clientName }) {
     logs.push({ date: todayISO(), dayId: day.id, dayName: day.name, entries });
     await onSave({ ...data, logs });
     notifyTrainer(day.name);
-    setMinimized(true);
   };
 
   return (
@@ -5864,77 +4436,42 @@ function TodayTab({ data, exercises, onSave, clientName }) {
         }}
       />
 
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 19, marginBottom: 4 }}>{day.name}</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 19, marginBottom: 4 }}>{day.name}</div>
       <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>
         {(data.scheduleOverrides?.[day.id] || day.dayOfWeek) ? `${data.scheduleOverrides?.[day.id] || day.dayOfWeek} · ` : ""}{day.exercises.length} exercises
       </div>
 
-      <RestTimer />
-
-      {minimized ? (
-        <Card>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, color: COLORS.lime, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>
-              <Check size={16} /> Workout saved
-            </div>
-            <button onClick={() => setMinimized(false)} style={{ background: "none", border: "none", color: COLORS.accent, fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0 }}>
-              Edit
-            </button>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            {day.exercises.map((ex) => {
-              const exDef = exercises.find((e) => e.id === ex.exerciseId);
-              const entry = entries.find((e) => e.dayExId === ex.id);
-              return (
-                <div key={ex.id} style={{ fontSize: 12, color: COLORS.textMuted, display: "flex", justifyContent: "space-between", gap: 10 }}>
-                  <span>{exDef?.name || "Exercise"}</span>
-                  <span>{entry ? formatSets(entry.sets) : "—"}</span>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      ) : (
-        <>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {day.exercises.map((ex) => {
-              const exDef = exercises.find((e) => e.id === ex.exerciseId);
-              const sets = getSetsFor(ex.id, ex.sets);
-              const last = findLastSets(data.logs, ex.exerciseId, todayISO(), day.id);
-              return (
-                <Card key={ex.id}>
-                  <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>{exDef?.name || "Exercise"}</div>
-                  <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 6 }}>Target: {ex.sets} × {ex.reps}</div>
-                  {last && (
-                    <div style={{ fontSize: 11, color: COLORS.accent, marginBottom: 6 }}>
-                      Last time ({fmtDate(last.date)}): {formatSets(last.sets)}
-                    </div>
-                  )}
-                  <a
-                    href={exDef?.videoUrl && toYouTubeEmbed(exDef.videoUrl) ? exDef.videoUrl : exerciseSearchUrl(exDef?.name)}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ fontSize: 11, color: COLORS.accent, marginBottom: 10, display: "inline-block" }}
-                  >
-                    Watch example ↗
-                  </a>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    {sets.map((s, i) => (
-                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: 11, color: COLORS.textMuted, width: 42 }}>Set {i + 1}</span>
-                        <input placeholder="reps" style={{ ...inputStyle, width: 70 }} value={s.reps} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "reps", e.target.value)} />
-                        <input placeholder="lbs" style={{ ...inputStyle, width: 70 }} value={s.weight} onChange={(e) => updateSet(ex.id, ex.exerciseId, ex.sets, i, "weight", e.target.value)} />
-                      </div>
-                    ))}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {day.exercises.map((ex) => {
+          const exDef = exercises.find((e) => e.id === ex.exerciseId);
+          const sets = getSetsFor(ex.id, ex.sets);
+          return (
+            <Card key={ex.id}>
+              <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 14 }}>{exDef?.name || "Exercise"}</div>
+              <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 6 }}>Target: {ex.sets} × {ex.reps}</div>
+              <a
+                href={exDef?.videoUrl && toYouTubeEmbed(exDef.videoUrl) ? exDef.videoUrl : exerciseSearchUrl(exDef?.name)}
+                target="_blank"
+                rel="noreferrer"
+                style={{ fontSize: 11, color: COLORS.accent, marginBottom: 10, display: "inline-block" }}
+              >
+                Watch example ↗
+              </a>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {sets.map((s, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 11, color: COLORS.textMuted, width: 42 }}>Set {i + 1}</span>
+                    <input placeholder="reps" style={{ ...inputStyle, width: 70 }} value={s.reps} onChange={(e) => updateSet(ex.id, ex.sets, i, "reps", e.target.value)} />
+                    <input placeholder="lbs" style={{ ...inputStyle, width: 70 }} value={s.weight} onChange={(e) => updateSet(ex.id, ex.sets, i, "weight", e.target.value)} />
                   </div>
-                </Card>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
 
-          <Btn onClick={saveWorkout} style={{ width: "100%", marginTop: 16 }}><Check size={16} /> Save today's workout</Btn>
-        </>
-      )}
+      <Btn onClick={saveWorkout} style={{ width: "100%", marginTop: 16 }}><Check size={16} /> Save today's workout</Btn>
 
       <div style={{ marginTop: 28, borderTop: `1px solid ${COLORS.border}`, paddingTop: 20 }}>
         {showFreeform ? (
@@ -6168,7 +4705,7 @@ function ClientNutrition({ data, onSave }) {
         </Card>
       ) : (
         <Card style={{ marginBottom: 16 }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Today's totals</div>
+          <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Today's totals</div>
           <Meter label="Calories" value={totals.calories} goal={Number(targets.calories) || 0} unit="" />
           <Meter label="Protein" value={totals.protein} goal={Number(targets.protein) || 0} unit="g" />
           <Meter label="Carbs" value={totals.carbs} goal={Number(targets.carbs) || 0} unit="g" />
@@ -6189,7 +4726,7 @@ function ClientNutrition({ data, onSave }) {
       )}
 
       <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 4 }}>Calories burned</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 4 }}>Calories burned</div>
         <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 12 }}>Check your watch or gym equipment after a workout and log it here.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
           <select
@@ -6236,7 +4773,7 @@ function ClientNutrition({ data, onSave }) {
         <Card style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: mealPlan ? 12 : 0 }}>
             <div>
-              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14 }}>Example meal plan</div>
+              <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14 }}>Example meal plan</div>
               <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>Simple meal ideas sized to your daily goals — a reference, not exact tracking.</div>
             </div>
           </div>
@@ -6269,7 +4806,7 @@ function ClientNutrition({ data, onSave }) {
 
       {favorites.length > 0 && (
         <Card style={{ marginBottom: 16 }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Your saved foods</div>
+          <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Your saved foods</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {favorites.map((f) => (
               <div key={f.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: COLORS.surfaceAlt, borderRadius: 8, padding: "8px 10px" }}>
@@ -6362,7 +4899,7 @@ function ClientNutrition({ data, onSave }) {
         </Card>
       )}
 
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Today's food</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Today's food</div>
       {entries.length === 0 && <div style={{ color: COLORS.textMuted, fontSize: 12 }}>Nothing logged yet today.</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {entries.map((e) => (
@@ -6431,7 +4968,7 @@ function ClientMobility({ data, onSave }) {
             <Card key={r.id}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                 <div>
-                  <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 15 }}>{r.name}</div>
+                  <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 15 }}>{r.name}</div>
                   <div style={{ fontSize: 11, color: COLORS.accent, marginTop: 2 }}>{r.targetArea}</div>
                   <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 6 }}>
                     {last ? `Last done ${fmtDate(last)}` : "Not done yet"}
@@ -6479,7 +5016,7 @@ function ClientMobility({ data, onSave }) {
 }
 
 function MuscleIcon({ muscle, size = 44 }) {
-  const off = COLORS.surfaceAlt;
+  const off = "#DCE1EA";
   const on = COLORS.accent;
   const border = COLORS.border;
   const isBack = muscle === "Back" || muscle === "Glutes";
@@ -6557,7 +5094,7 @@ function ClientLibrary({ exercises }) {
   const exerciseCard = (e, showMuscleTag) => (
     <Card key={e.id} style={{ padding: 14, cursor: "pointer" }} onClick={() => setExpanded(expanded === e.id ? null : e.id)}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>{e.name}</div>
+        <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 14 }}>{e.name}</div>
         <div style={{ fontSize: 11, color: showMuscleTag ? COLORS.accent : COLORS.textMuted }}>{showMuscleTag ? e.muscle : e.equipment}</div>
       </div>
       {showMuscleTag && <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{e.equipment}</div>}
@@ -6606,7 +5143,7 @@ function ClientLibrary({ exercises }) {
               flex: 1, padding: "8px 10px", borderRadius: 8, border: "none", cursor: "pointer",
               background: viewMode === "diagram" ? COLORS.accent : "transparent",
               color: viewMode === "diagram" ? "#fff" : COLORS.textMuted,
-              fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 12,
+              fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 12,
             }}
           >
             Diagram
@@ -6617,7 +5154,7 @@ function ClientLibrary({ exercises }) {
               flex: 1, padding: "8px 10px", borderRadius: 8, border: "none", cursor: "pointer",
               background: viewMode === "list" ? COLORS.accent : "transparent",
               color: viewMode === "list" ? "#fff" : COLORS.textMuted,
-              fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 12,
+              fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 12,
             }}
           >
             List
@@ -6649,7 +5186,7 @@ function ClientLibrary({ exercises }) {
                 <Card onClick={() => toggleSection(cat)} style={{ padding: 12, cursor: "pointer", display: "flex", alignItems: "center", gap: 12 }}>
                   <MuscleIcon muscle={cat} size={40} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14 }}>{cat}</div>
+                    <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 14 }}>{cat}</div>
                     <div style={{ fontSize: 11, color: COLORS.textMuted }}>{items.length} exercise{items.length === 1 ? "" : "s"}</div>
                   </div>
                   <ChevronLeft size={16} color={COLORS.textMuted} style={{ transform: open ? "rotate(90deg)" : "rotate(-90deg)", transition: "transform 0.15s", flexShrink: 0 }} />
@@ -6715,7 +5252,7 @@ function ProgressTab({ data, exercises, clientId, onSave }) {
   }, [data, selectedExId]);
 
   const exName = (id) => exercises.find((e) => e.id === id)?.name || "Exercise";
-  const consistency = computeConsistency([...(data.logs || []), ...(data.bootcampLogs || [])]);
+  const consistency = computeConsistency(data.logs);
 
   return (
     <div>
@@ -6724,12 +5261,12 @@ function ProgressTab({ data, exercises, clientId, onSave }) {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Flame size={18} color={COLORS.accent} />
             <div>
-              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 }}>{consistency.weeklyStreak} week{consistency.weeklyStreak === 1 ? "" : "s"}</div>
+              <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 16 }}>{consistency.weeklyStreak} week{consistency.weeklyStreak === 1 ? "" : "s"}</div>
               <div style={{ fontSize: 11, color: COLORS.textMuted }}>current streak</div>
             </div>
           </div>
           <div style={{ textAlign: "right" }}>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 }}>{consistency.totalWorkouts}</div>
+            <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 700, fontSize: 16 }}>{consistency.totalWorkouts}</div>
             <div style={{ fontSize: 11, color: COLORS.textMuted }}>workouts logged</div>
           </div>
         </div>
@@ -6756,7 +5293,7 @@ function ProgressTab({ data, exercises, clientId, onSave }) {
           </select>
 
           <Card style={{ marginBottom: 16 }}>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Top set weight over time</div>
+            <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Top set weight over time</div>
             {chartData.length < 2 ? (
               <div style={{ color: COLORS.textMuted, fontSize: 13 }}>Log at least 2 sessions with weight to see a trend line.</div>
             ) : (
@@ -6784,15 +5321,7 @@ function ProgressTab({ data, exercises, clientId, onSave }) {
 function ClientWorkoutHistory({ data, exercises }) {
   const [expandedLog, setExpandedLog] = useState(null);
   const [visibleCount, setVisibleCount] = useState(10);
-  // Merge personal-program logs with Boot Camp logs so clients who are in
-  // Boot Camp can see their own past Boot Camp workouts here too, not just
-  // their personal program — each log is tagged with where it came from so
-  // the right program (and therefore the right exercise names) gets used.
-  const logs = useMemo(() => {
-    const personal = (data.logs || []).map((l) => ({ ...l, source: "Personal" }));
-    const bootcamp = (data.bootcampLogs || []).map((l) => ({ ...l, source: "Boot Camp" }));
-    return [...personal, ...bootcamp].sort((a, b) => b.date.localeCompare(a.date));
-  }, [data.logs, data.bootcampLogs]);
+  const logs = useMemo(() => [...(data.logs || [])].sort((a, b) => b.date.localeCompare(a.date)), [data.logs]);
 
   if (logs.length === 0) {
     return (
@@ -6804,7 +5333,7 @@ function ClientWorkoutHistory({ data, exercises }) {
 
   return (
     <div>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Workout history</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Workout history</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {logs.slice(0, visibleCount).map((log, li) => {
           const key = log.id || `${log.date}-${log.dayId}-${li}`;
@@ -6813,8 +5342,8 @@ function ClientWorkoutHistory({ data, exercises }) {
             <Card key={key} style={{ padding: 14, cursor: "pointer" }} onClick={() => setExpandedLog(open ? null : key)}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
-                  <div style={{ fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif", fontSize: 13 }}>{fmtDate(log.date)}</div>
-                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{log.dayName || "Workout"}{log.freeform ? " · self-logged" : ""}{log.source === "Boot Camp" ? " · Boot Camp" : ""}</div>
+                  <div style={{ fontWeight: 600, fontFamily: "'Archivo', sans-serif", fontSize: 13 }}>{fmtDate(log.date)}</div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{log.dayName || "Workout"}{log.freeform ? " · self-logged" : ""}</div>
                 </div>
                 <ChevronLeft size={16} color={COLORS.textMuted} style={{ transform: open ? "rotate(90deg)" : "rotate(-90deg)", flexShrink: 0 }} />
               </div>
@@ -6822,7 +5351,7 @@ function ClientWorkoutHistory({ data, exercises }) {
                 <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
                   {(log.entries || []).map((entry, i) => (
                     <div key={i} style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>{resolveLogExerciseName(log, entry, log.source === "Boot Camp" ? data.bootcampProgram : data.program, exercises)}</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>{resolveLogExerciseName(log, entry, data.program, exercises)}</div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                         {(entry.sets || []).map((s, si) => (
                           <div key={si} style={{ fontSize: 12, color: COLORS.textMuted }}>Set {si + 1}: {s.reps || "—"} reps × {s.weight || "—"} lbs</div>
@@ -6880,7 +5409,7 @@ function ProgressPhotos({ data, onSave, clientId }) {
   return (
     <Card style={{ marginBottom: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14 }}>Progress photos</div>
+        <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14 }}>Progress photos</div>
         <Btn variant="subtle" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => fileInputRef.current?.click()} disabled={uploading}>
           {uploading ? "Uploading…" : <><Plus size={14} /> Add photo</>}
         </Btn>
@@ -6953,7 +5482,7 @@ function BodyStats({ data, onSave }) {
 
   return (
     <Card style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Weekly stats</div>
+      <div style={{ fontFamily: "'Archivo', sans-serif", fontWeight: 600, fontSize: 14, marginBottom: 12 }}>Weekly stats</div>
 
       {!intake.heightIn && (
         <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 10 }}>Add your height in your profile (the file icon up top) to see BMI calculated automatically.</div>
@@ -6970,27 +5499,27 @@ function BodyStats({ data, onSave }) {
           {bmi && (
             <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
               <div style={{ fontSize: 10, color: COLORS.textMuted }}>BMI</div>
-              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{bmi.toFixed(1)}</div>
+              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Archivo', sans-serif" }}>{bmi.toFixed(1)}</div>
               <div style={{ fontSize: 10, color: COLORS.accent }}>{bmiCategory(bmi)}</div>
             </div>
           )}
           {bmr && (
             <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
               <div style={{ fontSize: 10, color: COLORS.textMuted }}>Est. BMR</div>
-              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{bmr}</div>
+              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Archivo', sans-serif" }}>{bmr}</div>
               <div style={{ fontSize: 10, color: COLORS.textMuted }}>cal/day at rest</div>
             </div>
           )}
           {leanMass && (
             <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
               <div style={{ fontSize: 10, color: COLORS.textMuted }}>Lean mass</div>
-              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{leanMass} lbs</div>
+              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Archivo', sans-serif" }}>{leanMass} lbs</div>
             </div>
           )}
           {fatMass && (
             <div style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
               <div style={{ fontSize: 10, color: COLORS.textMuted }}>Fat mass</div>
-              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>{fatMass} lbs</div>
+              <div style={{ fontSize: 16, fontWeight: 600, fontFamily: "'Archivo', sans-serif" }}>{fatMass} lbs</div>
             </div>
           )}
         </div>
