@@ -248,3 +248,125 @@ function buildMachineWeek({ week, block, sets, reps, label, tip }) {
 
 export const BOOTCAMP_MACHINE_TEMPLATES = WEEKS.map(buildMachineWeek);
 
+
+// ============================================================
+// Boot Camp: Warm-up + Gym Edition — 3 days/week, 60 min, small group.
+// Warm-up (5-6 min) is done on the turf. The workout is in the gym: machines/cables + free weights,
+// kettlebells, slam balls. Each pair mixes a machine/cable move with a free-weight or KB/slam ball move
+// so the group can split between two stations and rotate.
+//   Day 1 = Squat + Push | Day 2 = Hinge + Pull | Day 3 = Full Body + Conditioning
+// Block A = weeks 1-2, Block B = weeks 3-4 (harder variations).
+// ============================================================
+const GYM_BLOCKS = {
+  A: [
+    {
+      name: "Day 1 — Squat + Push",
+      warmup: ["Jumping Jacks", "Inchworm", "World's Greatest Stretch", "Bodyweight Squat", "Plank Shoulder Tap"],
+      pairs: [
+        ["Goblet Squat", "Machine Chest Press"],
+        ["Leg Press", "Dumbbell Shoulder Press"],
+        ["Leg Extension", "Rope Tricep Pushdown"],
+      ],
+      core: ["Cable Crunch", "Plank"],
+      finisher: { name: "Assault Bike", sets: 6, reps: "20 sec all-out / 40 sec easy" },
+    },
+    {
+      name: "Day 2 — Hinge + Pull",
+      warmup: ["High Knees", "World's Greatest Stretch", "Glute Bridge", "Bird Dog", "Band Pull-Apart"],
+      pairs: [
+        ["Dumbbell Romanian Deadlift", "Lat Pulldown"],
+        ["Hip Thrust Machine", "Seated Cable Row"],
+        ["Lying Leg Curl", "Reverse Pec Deck"],
+      ],
+      core: ["Reverse Crunch", "Side Plank"],
+      finisher: { name: "Kettlebell Swing", sets: 8, reps: "20 sec on / 10 sec off" },
+    },
+    {
+      name: "Day 3 — Full Body + Conditioning",
+      warmup: ["Jumping Jacks", "Inchworm", "Bear Crawl", "Bodyweight Squat", "Skater Hop"],
+      pairs: [
+        ["Kettlebell Goblet Squat to Press", "Seated Cable Row"],
+        ["Walking Lunge", "Machine Shoulder Press"],
+        ["Slam Ball Slam", "Machine Lat Row (Neutral Grip)"],
+      ],
+      core: ["Suitcase Carry", "Cable Woodchop"],
+      finisher: { name: "Slam Ball Burpee", sets: 1, reps: "5 min AMRAP: 6 slam ball burpees + 10 kettlebell swings, count rounds" },
+    },
+  ],
+  B: [
+    {
+      name: "Day 1 — Squat + Push",
+      warmup: ["Jumping Jacks", "Inchworm", "World's Greatest Stretch", "Cossack Squat", "Plank Shoulder Tap"],
+      pairs: [
+        ["Hack Squat Machine", "Incline Dumbbell Press"],
+        ["Bulgarian Split Squat", "Machine Shoulder Press"],
+        ["Leg Extension", "Cable Fly"],
+      ],
+      core: ["Captain's Chair Knee Raise", "Plank"],
+      finisher: { name: "Assault Bike", sets: 8, reps: "20 sec all-out / 40 sec easy" },
+    },
+    {
+      name: "Day 2 — Hinge + Pull",
+      warmup: ["High Knees", "World's Greatest Stretch", "Glute Bridge", "Bird Dog", "Band Pull-Apart"],
+      pairs: [
+        ["Trap Bar Deadlift", "Wide-Grip Lat Pulldown"],
+        ["Single-Leg RDL", "Chest-Supported Row"],
+        ["Glute Kickback Machine", "Cable Rope Hammer Curl"],
+      ],
+      core: ["Hanging Knee Raise", "Superman"],
+      finisher: { name: "Kettlebell Swing", sets: 1, reps: "EMOM 8 min: 15 swings, rest the rest of the minute" },
+    },
+    {
+      name: "Day 3 — Full Body + Conditioning",
+      warmup: ["Jumping Jacks", "Inchworm", "Bear Crawl", "Bodyweight Squat", "Skater Hop"],
+      pairs: [
+        ["Dumbbell Thruster", "Iso-Lateral Row"],
+        ["Walking Lunge", "Incline Machine Chest Press"],
+        ["Slam Ball Squat Throw", "Machine Lat Row (Neutral Grip)"],
+      ],
+      core: ["Farmer's Carry", "Cable Reverse Woodchop"],
+      finisher: { name: "SkiErg", sets: 8, reps: "30 sec hard / 30 sec easy" },
+    },
+  ],
+};
+
+const GYM_WEEKS = [
+  { week: 1, block: "A", sets: 3, reps: "12", core: "30 sec", label: "Foundation", tip: "Moderate weights, learn the movements." },
+  { week: 2, block: "A", sets: 3, reps: "10-12", core: "30 sec", label: "Add Weight", tip: "Go heavier than Week 1 on the main pair." },
+  { week: 3, block: "B", sets: 4, reps: "8-10", core: "40 sec", label: "Heavier", tip: "New variations, heavier weight, 4 rounds on the main pair." },
+  { week: 4, block: "B", sets: 4, reps: "10", core: "40 sec", label: "Finish Strong", tip: "Push the last round close to failure." },
+];
+
+function buildGymWeek({ week, block, sets, reps, core, label, tip }) {
+  return {
+    id: `tpl-bootcamp-gym-w${week}`,
+    name: `Boot Camp (Warm-up + Gym) — Week ${week}: ${label} (Block ${block})`,
+    level: "All levels",
+    description: `Boot Camp week ${week} of 4. 3 days/week, 60 min. Warm-up (W1-W5, on the turf): 5 moves back to back, 45 sec each, one round, about 6 min. Then in the gym: (A) main pair, (B, C) supersets, (D) core pair, finisher. Superset = do 1 then 2 back to back, rest 45-60 sec (60-75 on A), repeat all rounds. Each pair splits the group between a machine/cable and a free-weight/KB/slam ball station, so rotate. Time guide: warm-up 6 / A 14 / B 10 / C 9 / D 6 / finisher 8 / cool-down stretch 4-5. ${tip}`,
+    days: GYM_BLOCKS[block].map((day) => ({
+      name: day.name,
+      exercises: [
+        ...day.warmup.map((exerciseName, i) => ({
+          exerciseName,
+          sets: 1,
+          reps: `Warm-up on turf: 45 sec (W${i + 1})`,
+        })),
+        ...day.pairs.flatMap((pair, i) =>
+          pair.map((exerciseName, j) => ({
+            exerciseName,
+            sets: i === 0 ? sets : 3,
+            reps: `${reps} (${LETTERS[i]}${j + 1})`,
+          }))
+        ),
+        ...day.core.map((exerciseName, j) => ({
+          exerciseName,
+          sets: 3,
+          reps: `${core} (D${j + 1})`,
+        })),
+        { exerciseName: day.finisher.name, sets: day.finisher.sets, reps: `Finisher: ${day.finisher.reps}` },
+      ],
+    })),
+  };
+}
+
+export const BOOTCAMP_GYM_TEMPLATES = GYM_WEEKS.map(buildGymWeek);
