@@ -17,6 +17,7 @@ import { ROHAN_TEMPLATES } from "./rohanProgram";
 import { SHAY_TEMPLATES } from "./shayProgram";
 import { ROCK_TEMPLATES } from "./rockProgram";
 import { LORI_TEMPLATES } from "./loriProgram";
+import { STARTER_GAIN_TEMPLATES } from "./sisterProgram";
 import { JODY_TEMPLATES } from "./jodyProgram";
 import RepairExerciseLinks from "./repairExerciseLinks";
 
@@ -1277,6 +1278,7 @@ TEMPLATE_PROGRAMS.push(...ROHAN_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...SHAY_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...ROCK_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...LORI_TEMPLATES);
+TEMPLATE_PROGRAMS.push(...STARTER_GAIN_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...JODY_TEMPLATES);
 
 const MOBILITY_ROUTINES = [
