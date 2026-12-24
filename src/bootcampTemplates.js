@@ -146,3 +146,105 @@ function buildWeek({ week, block, sets, reps, label, tip }) {
 }
 
 export const BOOTCAMP_TEMPLATES = WEEKS.map(buildWeek);
+
+// ============================================================
+// Boot Camp: Machine Edition (for gyms with lots of machines and cables).
+// Each superset pairs a machine/cable move with a free-weight or bodyweight move
+// so a big group can split across stations and rotate without waiting on equipment.
+const MACHINE_BLOCKS = {
+  A: [
+    {
+      name: "Monday — Upper Body A (Machines)",
+      pairs: [
+        ["Machine Chest Press", "Single-Arm Dumbbell Row"],
+        ["Lat Pulldown", "Dumbbell Shoulder Press"],
+        ["Pec Deck Fly", "Inverted Row"],
+        ["Cable Curl", "Rope Tricep Pushdown"],
+        ["Reverse Pec Deck", "Pallof Press"],
+      ],
+      finisher: { name: "Assault Bike", sets: 3, reps: "30 sec hard / 30 sec easy" },
+    },
+    {
+      name: "Wednesday — Lower Body A (Machines)",
+      pairs: [
+        ["Leg Press", "Dumbbell Reverse Lunge"],
+        ["Lying Leg Curl", "Goblet Squat"],
+        ["Hip Thrust Machine", "Wall Sit"],
+        ["Leg Extension", "Dumbbell Romanian Deadlift"],
+        ["Seated Calf Raise", "Reverse Crunch"],
+      ],
+      finisher: { name: "Rowing Machine", sets: 3, reps: "45 sec hard / 30 sec easy" },
+    },
+    {
+      name: "Saturday — Full Body A (Machines)",
+      pairs: [
+        ["Trap Bar Deadlift", "Push-Up"],
+        ["Cable Squat to Row", "Dumbbell Push Press"],
+        ["Machine Shoulder Press", "Kettlebell Swing"],
+        ["Walking Lunge", "Cable Face Pull to Row"],
+        ["Cable Woodchop", "Hanging Knee Raise"],
+      ],
+      finisher: { name: "Sled Push", sets: 4, reps: "30 sec" },
+    },
+  ],
+  B: [
+    {
+      name: "Monday — Upper Body B (Machines)",
+      pairs: [
+        ["Incline Machine Chest Press", "Chest-Supported Row"],
+        ["Wide-Grip Lat Pulldown", "Arnold Press"],
+        ["Cable Crossover", "Plate-Loaded Row"],
+        ["Machine Bicep Curl", "Machine Tricep Extension"],
+        ["Machine Lateral Raise", "Plank"],
+      ],
+      finisher: { name: "Battle Ropes", sets: 3, reps: "30 sec" },
+    },
+    {
+      name: "Wednesday — Lower Body B (Machines)",
+      pairs: [
+        ["Hack Squat Machine", "Dumbbell Romanian Deadlift"],
+        ["Single-Leg Leg Press", "Glute Bridge"],
+        ["Glute Kickback Machine", "Dumbbell Lateral Lunge"],
+        ["Seated Leg Curl", "Dumbbell Sumo Squat"],
+        ["Hip Adductor Machine", "Standing Calf Raise"],
+      ],
+      finisher: { name: "StairMaster", sets: 3, reps: "45 sec fast pace" },
+    },
+    {
+      name: "Saturday — Full Body B (Machines)",
+      pairs: [
+        ["Dumbbell Clean and Press", "Seated Row Machine"],
+        ["Leg Press (High Foot)", "Dumbbell Bench Press"],
+        ["Pallof Press", "Dumbbell Thruster"],
+        ["Dumbbell Step-Up", "Close-Grip Lat Pulldown"],
+        ["Russian Twist", "Captain's Chair Knee Raise"],
+      ],
+      finisher: { name: "SkiErg", sets: 4, reps: "30 sec hard / 30 sec easy" },
+    },
+  ],
+};
+
+function buildMachineWeek({ week, block, sets, reps, label, tip }) {
+  return {
+    id: `tpl-bootcamp-machines-w${week}`,
+    name: `Boot Camp (Machines) — Week ${week}: ${label} (Block ${block})`,
+    level: "All levels",
+    description: `Boot Camp Machine Edition, week ${week} of 4. Mon upper, Wed lower, Sat full body. Each pair is a superset: do A1 then A2 back to back, rest 45-60 sec, repeat for all rounds. Pairs mix a machine/cable move with a free-weight or bodyweight move, so split the group between the two stations and rotate. ${tip}`,
+    days: MACHINE_BLOCKS[block].map((day) => ({
+      name: day.name,
+      exercises: [
+        ...day.pairs.flatMap((pair, i) =>
+          pair.map((exerciseName, j) => ({
+            exerciseName,
+            sets,
+            reps: `${reps} (${LETTERS[i]}${j + 1})`,
+          }))
+        ),
+        { exerciseName: day.finisher.name, sets: day.finisher.sets, reps: `Finisher: ${day.finisher.reps}` },
+      ],
+    })),
+  };
+}
+
+export const BOOTCAMP_MACHINE_TEMPLATES = WEEKS.map(buildMachineWeek);
+
