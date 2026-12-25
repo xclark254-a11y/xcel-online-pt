@@ -18,6 +18,7 @@ import { SHAY_TEMPLATES } from "./shayProgram";
 import { ROCK_TEMPLATES } from "./rockProgram";
 import { LORI_TEMPLATES } from "./loriProgram";
 import { STARTER_GAIN_TEMPLATES } from "./sisterProgram";
+import { ANUJ_KNEE_TEMPLATES } from "./anujKneeProgram";
 import { JODY_TEMPLATES } from "./jodyProgram";
 import RepairExerciseLinks from "./repairExerciseLinks";
 
@@ -1279,6 +1280,7 @@ TEMPLATE_PROGRAMS.push(...SHAY_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...ROCK_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...LORI_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...STARTER_GAIN_TEMPLATES);
+TEMPLATE_PROGRAMS.push(...ANUJ_KNEE_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...JODY_TEMPLATES);
 
 const MOBILITY_ROUTINES = [
@@ -4187,12 +4189,38 @@ function BootCampAdminTab({ clients, exercises }) {
   );
 }
 
+// YouTube links for mobility/stretch exercises. Saved once per exercise name under "app:mobilityVideos"
+// ({ "Hamstring Stretch": "https://youtube.com/..." }) and shown to every client who has that stretch assigned.
+function MobilityVideoEditor({ name, url, onSaved }) {
+  const [val, setVal] = useState(url || "");
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { setVal(url || ""); }, [url]);
+  const save = async () => {
+    const map = await sGet("app:mobilityVideos", {});
+    const next = { ...(map || {}) };
+    if (val.trim()) next[name] = val.trim(); else delete next[name];
+    await sSet("app:mobilityVideos", next);
+    onSaved(next);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  };
+  return (
+    <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+      <input style={{ ...inputStyle, fontSize: 12, padding: "6px 10px" }} placeholder="Paste a YouTube link…" value={val} onChange={(e) => setVal(e.target.value)} />
+      <Btn variant="subtle" style={{ padding: "6px 12px", fontSize: 12 }} onClick={save}>{saved ? <Check size={13} /> : "Save"}</Btn>
+    </div>
+  );
+}
+
 function MobilityTab({ clients }) {
   const [selectedClientId, setSelectedClientId] = useState(clients[0]?.id || "");
   const [assigned, setAssigned] = useState([]);
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
   const [status, setStatus] = useState("");
+  const [videos, setVideos] = useState({});
+
+  useEffect(() => { (async () => setVideos((await sGet("app:mobilityVideos", {})) || {}))(); }, []);
 
   useEffect(() => {
     if (!selectedClientId) return;
@@ -4279,6 +4307,7 @@ function MobilityTab({ clients }) {
                         <div key={i} style={{ background: COLORS.surfaceAlt, borderRadius: 8, padding: 10 }}>
                           <div style={{ fontSize: 12, fontWeight: 600 }}>{ex.name}</div>
                           <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{ex.prescription}</div>
+                          <MobilityVideoEditor name={ex.name} url={videos[ex.name]} onSaved={setVideos} />
                         </div>
                       ))}
                     </div>
@@ -6742,6 +6771,9 @@ function ClientMobility({ data, onSave }) {
   const routines = data.mobility?.routines || [];
   const logs = data.mobility?.logs || [];
   const [expandedId, setExpandedId] = useState(null);
+  const [videos, setVideos] = useState({});
+
+  useEffect(() => { (async () => setVideos((await sGet("app:mobilityVideos", {})) || {}))(); }, []);
 
   const lastDoneFor = (routineId) => {
     const done = logs.filter((l) => l.routineId === routineId).sort((a, b) => b.date.localeCompare(a.date));
@@ -6795,14 +6827,27 @@ function ClientMobility({ data, onSave }) {
                       <div style={{ fontSize: 13, fontWeight: 600 }}>{ex.name}</div>
                       <div style={{ fontSize: 11, color: COLORS.accent, marginTop: 2 }}>{ex.prescription}</div>
                       <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, lineHeight: 1.5 }}>{ex.instructions}</div>
-                      <a
-                        href={mobilitySearchUrl(ex.name)}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{ fontSize: 11, color: COLORS.accent, marginTop: 8, display: "inline-block" }}
-                      >
-                        Watch example ↗
-                      </a>
+                      {videos[ex.name] && toYouTubeEmbed(videos[ex.name]) ? (
+                        <div style={{ marginTop: 10, borderRadius: 8, overflow: "hidden", maxWidth: 280, marginLeft: "auto", marginRight: "auto" }}>
+                          <iframe
+                            width="100%"
+                            style={{ border: "none", aspectRatio: videos[ex.name].includes("/shorts/") ? "9 / 16" : "16 / 9", display: "block" }}
+                            src={toYouTubeEmbed(videos[ex.name])}
+                            title={ex.name}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      ) : (
+                        <a
+                          href={mobilitySearchUrl(ex.name)}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ fontSize: 11, color: COLORS.accent, marginTop: 8, display: "inline-block" }}
+                        >
+                          Watch example ↗
+                        </a>
+                      )}
                     </div>
                   ))}
                 </div>
