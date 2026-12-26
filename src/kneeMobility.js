@@ -1,0 +1,17 @@
+// Knee-friendly mobility, activation and stretch moves. All are done lying, seated or standing (no kneeling,
+// no deep knee bend). They are added to the exercise library (so each can get a YouTube link) and also appear
+// as the "Knee & Hip Mobility (Daily)" routine in the Mobility tab.
+// General mobility guidance, not physical therapy: stay in a pain-free range, stop if pain is sharp.
+
+export const KNEE_MOBILITY_EXERCISES = [
+  { name: "Ankle Circles", muscle: "Legs", equipment: "Bodyweight", prescription: "2 sets × 10 circles each direction, each foot", instructions: "Sit or lie with one leg lifted, draw slow, full circles with the foot using only the ankle, then reverse direction." },
+  { name: "Heel Slide", muscle: "Legs", equipment: "Bodyweight", prescription: "2 sets × 10 reps each leg", instructions: "Lie on your back, slowly slide one heel toward your glutes as far as is comfortable, then slide it back out straight. Smooth and pain-free, no forcing." },
+  { name: "Quad Set", muscle: "Legs", equipment: "Bodyweight", prescription: "2 sets × 10 reps, 5 sec hold each leg", instructions: "Sit or lie with the leg straight, tighten the thigh muscle so the back of the knee presses down into the floor or a rolled towel, hold 5 seconds, relax." },
+  { name: "Straight Leg Raise", muscle: "Legs", equipment: "Bodyweight", prescription: "2 sets × 10 reps each leg", instructions: "Lie on your back with one knee bent and the other leg straight. Tighten the thigh, lift the straight leg to the height of the bent knee, pause, lower slowly." },
+  { name: "Side-Lying Leg Lift", muscle: "Glutes", equipment: "Bodyweight", prescription: "2 sets × 12 reps each side", instructions: "Lie on your side with the bottom knee bent and the top leg straight. Lift the top leg up and slightly back, toes forward, lower slowly without rolling the hips." },
+  { name: "Clamshell", muscle: "Glutes", equipment: "Bodyweight", prescription: "2 sets × 12 reps each side", instructions: "Lie on your side with hips stacked and knees bent about 45 degrees, feet together. Lift the top knee without rocking the pelvis back, lower slowly." },
+  { name: "Supine Hamstring Stretch", muscle: "Legs", equipment: "Bodyweight", prescription: "2 sets × 30 sec each leg", instructions: "Lie on your back, loop a towel or strap around one foot, and raise the leg straight up until you feel a gentle stretch behind the thigh. Keep the other leg resting and the knee soft." },
+  { name: "Figure-4 Glute Stretch", muscle: "Glutes", equipment: "Bodyweight", prescription: "2 sets × 30 sec each side", instructions: "Lie on your back with knees bent. Cross one ankle over the opposite thigh, then gently pull the lower thigh toward your chest until you feel a stretch in the glute. Ease off if you feel it in the knee." },
+  { name: "Standing Calf Stretch at Wall", muscle: "Legs", equipment: "Bodyweight", prescription: "2 sets × 30 sec each leg", instructions: "Hands on a wall, one foot back with the heel down and the leg straight. Lean your hips forward until you feel a stretch in the calf. Keep the back heel flat." },
+  { name: "Standing Hip Flexor Stretch", muscle: "Legs", equipment: "Bodyweight", prescription: "2 sets × 30 sec each side", instructions: "Staggered stance holding a wall or rack, back leg straight. Tuck your pelvis under and gently shift your hips forward until you feel a stretch at the front of the back hip." },
+];
