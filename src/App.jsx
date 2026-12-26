@@ -18,7 +18,8 @@ import { SHAY_TEMPLATES } from "./shayProgram";
 import { ROCK_TEMPLATES } from "./rockProgram";
 import { LORI_TEMPLATES } from "./loriProgram";
 import { STARTER_GAIN_TEMPLATES } from "./sisterProgram";
-import { ANUJ_KNEE_TEMPLATES } from "./anujKneeProgram";
+import { ANUJ_UPPER_TEMPLATES } from "./anujUpperProgram";
+import { KNEE_MOBILITY_EXERCISES } from "./kneeMobility";
 import { JODY_TEMPLATES } from "./jodyProgram";
 import RepairExerciseLinks from "./repairExerciseLinks";
 
@@ -648,6 +649,7 @@ const SEED_EXERCISES = [
 
 SEED_EXERCISES.push(...BOOTCAMP_EXERCISES.map((e) => ({ id: uid(), ...e })));
 SEED_EXERCISES.push(...MACHINE_EXERCISES.map((e) => ({ id: uid(), ...e })));
+SEED_EXERCISES.push(...KNEE_MOBILITY_EXERCISES.map(({ prescription, ...e }) => ({ id: uid(), ...e })));
 // Exercise IDs must stay the same every time the app loads, because clients'
 // saved programs and workout logs point at an exercise by this id, not by
 // name. uid() above is random, so instead we overwrite it here with a
@@ -1280,7 +1282,7 @@ TEMPLATE_PROGRAMS.push(...SHAY_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...ROCK_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...LORI_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...STARTER_GAIN_TEMPLATES);
-TEMPLATE_PROGRAMS.push(...ANUJ_KNEE_TEMPLATES);
+TEMPLATE_PROGRAMS.push(...ANUJ_UPPER_TEMPLATES);
 TEMPLATE_PROGRAMS.push(...JODY_TEMPLATES);
 
 const MOBILITY_ROUTINES = [
@@ -1369,6 +1371,13 @@ const MOBILITY_ROUTINES = [
     ],
   },
 ];
+MOBILITY_ROUTINES.push({
+  id: "mob-knee-hips",
+  name: "Knee & Hip Mobility (Daily)",
+  targetArea: "Knee, hips, calves",
+  description: "Gentle daily work for a sore knee: keeps the joint moving, wakes up the thigh and hip muscles that support it, and loosens tight hamstrings, glutes, hip flexors and calves. About 10 minutes, all lying, seated or standing. Stay pain-free.",
+  exercises: KNEE_MOBILITY_EXERCISES.map((e) => ({ id: uid(), name: e.name, instructions: e.instructions, prescription: e.prescription })),
+});
 
 const FONT_STACK = `
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap');
